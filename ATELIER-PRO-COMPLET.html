@@ -1,0 +1,3954 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Atelier Pro • Gestion Artisan</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Application complète de gestion pour artisan graveur laser">
+    <meta name="theme-color" content="#D4691E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Atelier Pro">
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icône pour iOS -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23D4691E' rx='100'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='280' fill='white' font-family='Arial, sans-serif'%3E🎨%3C/text%3E%3C/svg%3E">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --wood-dark: #2C1810;
+            --wood-medium: #5D3A1A;
+            --wood-light: #8B5A3C;
+            --sand: #E8DCC8;
+            --cream: #FAF7F0;
+            --accent: #D4691E;
+            --success: #6B8E23;
+            --danger: #B22222;
+            --shadow: rgba(44, 24, 16, 0.15);
+            --overlay: rgba(44, 24, 16, 0.7);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #FAF7F0 0%, #E8DCC8 100%);
+            color: var(--wood-dark);
+            min-height: 100vh;
+            padding-bottom: 80px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(139, 90, 60, 0.03) 2px, rgba(139, 90, 60, 0.03) 4px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, var(--wood-dark) 0%, var(--wood-medium) 100%);
+            padding: 20px;
+            box-shadow: 0 4px 20px var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 3px solid var(--accent);
+        }
+
+        .app-header h1 {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--cream);
+            text-align: center;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            opacity: 0.9;
+        }
+
+        .content-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 12px var(--shadow);
+            border: 1px solid rgba(139, 90, 60, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 20px var(--shadow);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--sand);
+        }
+
+        .card-title {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--wood-dark);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, white 0%, var(--cream) 100%);
+            border-left: 4px solid var(--accent);
+        }
+
+        .stat-value {
+            font-family: 'Crimson Pro', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--wood-medium);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--wood-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'DM Sans', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--wood-medium) 0%, var(--wood-dark) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 16px var(--shadow);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--sand);
+            color: var(--wood-dark);
+        }
+
+        .btn-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--wood-light) 100%);
+            color: white;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(212, 105, 30, 0.4);
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 6px 30px rgba(212, 105, 30, 0.6);
+        }
+
+        .fab:active {
+            transform: scale(1.05) rotate(90deg);
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: flex-start;
+            padding: 12px 0;
+            box-shadow: 0 -2px 20px var(--shadow);
+            border-top: 2px solid var(--sand);
+            z-index: 100;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE/Edge */
+        }
+        
+        .bottom-nav::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        .nav-item {
+            flex: 0 0 auto;
+            min-width: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 8px 12px;
+            border-radius: 8px;
+            color: var(--wood-light);
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background: var(--sand);
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+        }
+
+        .nav-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--wood-dark);
+            font-size: 0.95rem;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--sand);
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(212, 105, 30, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--overlay);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+            to {
+                opacity: 0;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--sand);
+        }
+
+        .modal-title {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--wood-dark);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--wood-light);
+            transition: all 0.2s ease;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+
+        .close-btn:hover {
+            background: var(--sand);
+            color: var(--wood-dark);
+        }
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .item-card {
+            background: white;
+            border: 2px solid var(--sand);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .item-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 4px 16px var(--shadow);
+            transform: translateX(4px);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+
+        .item-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--wood-dark);
+        }
+
+        .item-category {
+            display: inline-block;
+            padding: 4px 12px;
+            background: var(--sand);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--wood-medium);
+        }
+
+        .item-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--sand);
+        }
+
+        .item-price {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            color: var(--wood-light);
+        }
+
+        .icon-btn:hover {
+            background: var(--sand);
+            color: var(--wood-dark);
+        }
+
+        .material-input-group {
+            background: var(--cream);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 2px solid var(--sand);
+        }
+
+        .material-input-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .remove-material-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .cost-breakdown {
+            background: var(--cream);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .cost-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--sand);
+        }
+
+        .cost-row:last-child {
+            border-bottom: none;
+            border-top: 2px solid var(--accent);
+            margin-top: 8px;
+            padding-top: 16px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--wood-dark);
+        }
+
+        .cost-label {
+            color: var(--wood-medium);
+        }
+
+        .cost-value {
+            font-family: 'Crimson Pro', serif;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            opacity: 0.3;
+            margin-bottom: 16px;
+        }
+
+        .empty-text {
+            font-size: 1.1rem;
+            color: var(--wood-light);
+            margin-bottom: 24px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .badge-info {
+            background: var(--sand);
+            color: var(--wood-medium);
+        }
+
+        .input-with-unit {
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-with-unit .form-input {
+            flex: 1;
+        }
+
+        .unit-label {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--sand);
+            border-radius: 10px;
+            font-weight: 600;
+            color: var(--wood-medium);
+            min-width: 80px;
+            justify-content: center;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            #weekly-planning-grid {
+                grid-template-columns: 1fr !important;
+            }
+        }
+
+        /* Planning hebdomadaire */
+        .weekly-day-card {
+            background: white;
+            border: 2px solid var(--sand);
+            border-radius: 12px;
+            padding: 12px;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+        }
+        .weekly-day-card.today {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, white 0%, rgba(212, 105, 30, 0.05) 100%);
+        }
+        .weekly-day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--sand);
+            margin-bottom: 8px;
+        }
+        .weekly-day-time {
+            font-size: 0.85rem;
+            color: var(--wood-light);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .weekly-tasks-list {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .weekly-task {
+            background: var(--cream);
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .weekly-task:hover {
+            background: var(--sand);
+            transform: translateX(2px);
+        }
+        .weekly-task.completed {
+            opacity: 0.6;
+        }
+        .weekly-task.completed .weekly-task-title {
+            text-decoration: line-through;
+        }
+        .weekly-task-title {
+            font-weight: 600;
+            color: var(--wood-dark);
+            margin-bottom: 2px;
+        }
+        .empty-day {
+            text-align: center;
+            color: var(--wood-light);
+            font-size: 0.85rem;
+            padding: 20px 0;
+        }
+        .btn-icon-small {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            font-size: 1rem;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .btn-icon-small:hover {
+            background: var(--danger);
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: rgba(107, 142, 35, 0.1);
+            border: 2px solid var(--success);
+            color: var(--success);
+        }
+
+        .alert-info {
+            background: rgba(212, 105, 30, 0.1);
+            border: 2px solid var(--accent);
+            color: var(--wood-dark);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-header">
+        <h1>
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                <path d="M2 17l10 5 10-5"/>
+                <path d="M2 12l10 5 10-5"/>
+            </svg>
+            Atelier • Calcul de Coûts
+        </h1>
+    </div>
+
+    <div class="content-wrapper">
+        <!-- Écran d'accueil -->
+        <div id="home-screen" class="screen active">
+            <h2 class="card-title" style="margin-bottom: 20px;">🎯 Tableau de bord</h2>
+            
+            <div class="stat-grid">
+                <div class="card stat-card">
+                    <div class="stat-value" id="dashboard-ca">0 €</div>
+                    <div class="stat-label">CA du mois</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-value" id="dashboard-profit">0 €</div>
+                    <div class="stat-label">Bénéfice net</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-value" id="dashboard-sales">0</div>
+                    <div class="stat-label">Ventes ce mois</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-value" id="dashboard-margin">0%</div>
+                    <div class="stat-label">Marge moyenne</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">⚡ Actions rapides</h3>
+                </div>
+                <div class="quick-actions">
+                    <div class="quick-action-btn" onclick="openSaleModal()">
+                        <div class="quick-action-icon">💰</div>
+                        <div class="quick-action-label">Nouvelle vente</div>
+                    </div>
+                    <div class="quick-action-btn" onclick="openProductModal()">
+                        <div class="quick-action-icon">🎨</div>
+                        <div class="quick-action-label">Nouvelle création</div>
+                    </div>
+                    <div class="quick-action-btn" onclick="openMaterialModal()">
+                        <div class="quick-action-icon">📦</div>
+                        <div class="quick-action-label">Nouvelle matière</div>
+                    </div>
+                    <div class="quick-action-btn" onclick="switchScreen('finances')">
+                        <div class="quick-action-icon">📊</div>
+                        <div class="quick-action-label">Voir finances</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📈 Top 5 produits</h3>
+                </div>
+                <div id="dashboard-top-products"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">🕐 Dernières ventes</h3>
+                </div>
+                <div id="dashboard-recent-sales"></div>
+            </div>
+        </div>
+
+        <!-- Écran Commandes client -->
+        <div id="orders-screen" class="screen">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">📋 Commandes clients</h2>
+                    <button class="btn btn-primary" onclick="openOrderModal()">+ Nouvelle commande</button>
+                </div>
+                <div id="orders-list"></div>
+            </div>
+        </div>
+
+        <!-- Écran Planning -->
+        <div id="planning-screen" class="screen">
+            <div class="tabs">
+                <button class="tab active" onclick="switchPlanningTab('weekly')">Vue hebdomadaire</button>
+                <button class="tab" onclick="switchPlanningTab('list')">Liste complète</button>
+            </div>
+
+            <div id="planning-weekly" class="tab-content active">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title" id="current-week-display">Planning hebdomadaire</h3>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-secondary btn-small" onclick="previousWeek()">← Précédent</button>
+                            <button class="btn btn-primary btn-small" onclick="currentWeek()">Aujourd'hui</button>
+                            <button class="btn btn-secondary btn-small" onclick="nextWeek()">Suivant →</button>
+                        </div>
+                    </div>
+                    <div id="weekly-planning-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px;"></div>
+                </div>
+            </div>
+
+            <div id="planning-list" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">📅 Toutes les tâches</h2>
+                        <button class="btn btn-primary" onclick="openPlanningModal()">+ Ajouter tâche</button>
+                    </div>
+                    <div id="planning-list-content"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Écran Matières premières -->
+        <div id="materials-screen" class="screen">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Mes matières premières</h2>
+                </div>
+                <div id="materials-list"></div>
+            </div>
+        </div>
+
+        <!-- Écran Produits -->
+        <div id="products-screen" class="screen">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Mes créations</h2>
+                </div>
+                <div id="products-list"></div>
+            </div>
+        </div>
+
+        <!-- Écran Ventes -->
+        <div id="sales-screen" class="screen">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">💰 Historique des ventes</h2>
+                    <button class="btn btn-primary" onclick="openSaleModal()">+ Nouvelle vente</button>
+                </div>
+                <div class="tabs">
+                    <button class="tab active" onclick="switchSalesTab('all')">Toutes</button>
+                    <button class="tab" onclick="switchSalesTab('month')">Ce mois</button>
+                </div>
+                <div id="sales-all" class="tab-content active">
+                    <div id="sales-list"></div>
+                </div>
+                <div id="sales-month" class="tab-content">
+                    <div id="sales-month-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Écran Finances -->
+        <div id="finances-screen" class="screen">
+            <div class="tabs">
+                <button class="tab active" onclick="switchFinanceTab('overview')">Vue d'ensemble</button>
+                <button class="tab" onclick="switchFinanceTab('expenses')">Dépenses</button>
+            </div>
+
+            <div id="finance-overview" class="tab-content active">
+                <div id="financial-summary-content"></div>
+            </div>
+
+            <div id="finance-expenses" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">💸 Dépenses ponctuelles</h3>
+                        <button class="btn btn-primary" onclick="openExpenseModal()">+ Ajouter</button>
+                    </div>
+                    <div id="expenses-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Écran Paramètres -->
+        <div id="settings-screen" class="screen">
+            <div class="tabs">
+                <button class="tab active" onclick="switchSettingsTab('basic')">Basique</button>
+                <button class="tab" onclick="switchSettingsTab('pricing')">Prix</button>
+                <button class="tab" onclick="switchSettingsTab('categories')">Catégories</button>
+                <button class="tab" onclick="switchSettingsTab('channels')">Canaux</button>
+                <button class="tab" onclick="switchSettingsTab('taxes')">Taxes</button>
+                <button class="tab" onclick="switchSettingsTab('costs')">Charges</button>
+                <button class="tab" onclick="switchSettingsTab('data')">Données</button>
+            </div>
+
+            <div id="settings-basic" class="tab-content active">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">⚙️ Paramètres de base</h3>
+                    </div>
+                    <form id="basic-settings-form">
+                        <div class="form-group">
+                            <label class="form-label">Coût horaire du travail manuel (€/h)</label>
+                            <input type="number" step="0.01" class="form-input" id="labor-cost" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Puissance de la graveuse (Watts)</label>
+                            <input type="number" class="form-input" id="laser-power" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Prix de l'électricité (€/kWh)</label>
+                            <input type="number" step="0.001" class="form-input" id="electricity-price" required>
+                        </div>
+                        <button type="submit" class="btn btn-success" style="width: 100%;">💾 Enregistrer</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="settings-pricing" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">💵 Stratégie de prix</h3>
+                    </div>
+                    <form id="pricing-settings-form">
+                        <div class="form-group">
+                            <label class="form-label">Multiplicateur de prix par défaut</label>
+                            <input type="number" step="0.1" class="form-input" id="price-multiplier" required>
+                            <small style="color: var(--wood-light); margin-top: 8px; display: block;">
+                                Exemple : ×3 signifie que le prix conseillé sera 3 fois le coût de fabrication
+                            </small>
+                        </div>
+                        <button type="submit" class="btn btn-success" style="width: 100%;">💾 Enregistrer</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="settings-categories" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🗂️ Catégories principales</h3>
+                        <button class="btn btn-primary" onclick="addCategory()">+ Ajouter</button>
+                    </div>
+                    <div id="categories-list"></div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📑 Sous-catégories</h3>
+                        <button class="btn btn-primary" onclick="addSubcategory()">+ Ajouter</button>
+                    </div>
+                    <div id="subcategories-list"></div>
+                </div>
+            </div>
+
+            <div id="settings-channels" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📍 Canaux de vente</h3>
+                        <button class="btn btn-primary" onclick="openChannelModal()">+ Ajouter</button>
+                    </div>
+                    <div id="channels-list"></div>
+                </div>
+            </div>
+
+            <div id="settings-taxes" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🏛️ Taxes et charges sociales</h3>
+                        <button class="btn btn-primary" onclick="openTaxModal()">+ Ajouter</button>
+                    </div>
+                    <div id="taxes-list"></div>
+                </div>
+            </div>
+
+            <div id="settings-costs" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🔄 Charges fixes récurrentes</h3>
+                        <button class="btn btn-primary" onclick="openFixedCostModal()">+ Ajouter</button>
+                    </div>
+                    <div id="fixed-costs-list"></div>
+                </div>
+            </div>
+
+            <div id="settings-data" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">💾 Gestion des données</h3>
+                    </div>
+                    <button onclick="exportData()" class="btn btn-primary" style="width: 100%; margin-bottom: 12px;">
+                        📤 Exporter toutes les données
+                    </button>
+                    <button onclick="document.getElementById('import-file-input').click()" class="btn btn-success" style="width: 100%; margin-bottom: 12px;">
+                        📥 Importer des données
+                    </button>
+                    <input type="file" id="import-file-input" accept=".json" style="display: none;" onchange="importData(event)">
+                    <button onclick="resetData()" class="btn btn-danger" style="width: 100%;">
+                        ⚠️ Réinitialiser l'application
+                    </button>
+                </div>
+                <div class="alert alert-info">
+                    <span>ℹ️</span>
+                    <span>Vos données sont sauvegardées automatiquement et localement sur votre appareil.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bouton flottant -->
+    <button class="fab" id="fab-button">+</button>
+
+    <!-- Navigation inférieure -->
+    <nav class="bottom-nav">
+        <!-- 1. Accueil -->
+        <a class="nav-item active" data-screen="home">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+            <span class="nav-label">Accueil</span>
+        </a>
+        <!-- 2. Matières -->
+        <a class="nav-item" data-screen="materials">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
+                <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
+            </svg>
+            <span class="nav-label">Matières</span>
+        </a>
+        <!-- 3. Créations -->
+        <a class="nav-item" data-screen="products">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            </svg>
+            <span class="nav-label">Créations</span>
+        </a>
+        <!-- 4. Ventes -->
+        <a class="nav-item" data-screen="sales">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+            </svg>
+            <span class="nav-label">Ventes</span>
+        </a>
+        <!-- 5. Finances -->
+        <a class="nav-item" data-screen="finances">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="1" x2="12" y2="23"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+            <span class="nav-label">Finances</span>
+        </a>
+        <!-- 6. Commandes -->
+        <a class="nav-item" data-screen="orders">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+            </svg>
+            <span class="nav-label">Commandes</span>
+        </a>
+        <!-- 7. Planning -->
+        <a class="nav-item" data-screen="planning">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span class="nav-label">Planning</span>
+        </a>
+        <!-- 8. Paramètres -->
+        <a class="nav-item" data-screen="settings">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M12 1v6m0 6v6m8.66-13.66l-4.24 4.24m-5.66 5.66l-4.24 4.24M23 12h-6m-6 0H1m17.66 8.66l-4.24-4.24m-5.66-5.66l-4.24-4.24"/>
+            </svg>
+            <span class="nav-label">Paramètres</span>
+        </a>
+    </nav>
+
+    <!-- Modal Ajouter/Modifier Matière -->
+    <div id="material-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="material-modal-title">Ajouter une matière première</h3>
+                <button class="close-btn" onclick="closeMaterialModal()">×</button>
+            </div>
+            <form id="material-form">
+                <input type="hidden" id="material-id">
+                <div class="form-group">
+                    <label class="form-label">Catégorie *</label>
+                    <select class="form-select" id="material-category" required onchange="updateSubcategoryOptions()">
+                        <option value="">Sélectionner...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sous-catégorie *</label>
+                    <select class="form-select" id="material-subcategory" required>
+                        <option value="">Sélectionner d'abord une catégorie...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nom de la matière *</label>
+                    <input type="text" class="form-input" id="material-name" required placeholder="Ex: Contreplaqué 30x40cm - 5mm">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Prix d'achat unitaire (€) *</label>
+                    <input type="number" step="0.01" class="form-input" id="material-price" required placeholder="Ex: 5.50">
+                    <small style="color: var(--wood-light); margin-top: 8px; display: block;">
+                        Le prix unitaire sera utilisé directement dans les calculs
+                    </small>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeMaterialModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">
+                        💾 Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Ajouter/Modifier Produit -->
+    <div id="product-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="product-modal-title">Ajouter une création</h3>
+                <button class="close-btn" onclick="closeProductModal()">×</button>
+            </div>
+            <form id="product-form">
+                <input type="hidden" id="product-id">
+                <div class="form-group">
+                    <label class="form-label">Nom de la création *</label>
+                    <input type="text" class="form-input" id="product-name" required placeholder="Ex: Porte-clés gravé">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-textarea" id="product-description" placeholder="Décrivez votre création..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Matières premières utilisées</label>
+                    <div id="product-materials-list"></div>
+                    <button type="button" class="btn btn-secondary" onclick="addProductMaterial()" style="width: 100%; margin-top: 12px;">
+                        ➕ Ajouter une matière
+                    </button>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Temps gravure (minutes)</label>
+                        <input type="number" step="1" class="form-input" id="product-laser-time" value="0" placeholder="Ex: 15">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Temps manuel (minutes)</label>
+                        <input type="number" step="1" class="form-input" id="product-manual-time" value="0" placeholder="Ex: 30">
+                    </div>
+                </div>
+
+                <div class="cost-breakdown" id="product-cost-preview">
+                    <div class="cost-row">
+                        <span class="cost-label">Coût matières</span>
+                        <span class="cost-value" id="preview-materials-cost">0.00 €</span>
+                    </div>
+                    <div class="cost-row">
+                        <span class="cost-label">Coût électricité</span>
+                        <span class="cost-value" id="preview-electricity-cost">0.00 €</span>
+                    </div>
+                    <div class="cost-row">
+                        <span class="cost-label">Coût travail manuel</span>
+                        <span class="cost-value" id="preview-labor-cost">0.00 €</span>
+                    </div>
+                    <div class="cost-row">
+                        <span class="cost-label">COÛT TOTAL</span>
+                        <span class="cost-value" id="preview-total-cost">0.00 €</span>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label class="form-label">💵 Prix de vente final (€) *</label>
+                    <input type="number" step="0.01" class="form-input" id="product-final-price" required placeholder="Ex: 45.00">
+                    <small style="color: var(--wood-light); margin-top: 8px; display: block;">
+                        Prix conseillé (×<span id="multiplier-hint">3</span>) : <strong id="recommended-price-hint">0.00 €</strong>
+                    </small>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeProductModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">
+                        💾 Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Détails Produit -->
+    <div id="product-detail-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="product-detail-title">Détails de la création</h3>
+                <button class="close-btn" onclick="closeProductDetailModal()">×</button>
+            </div>
+            <div id="product-detail-content"></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px;">
+                <button class="btn btn-primary" onclick="editProductFromDetail()">
+                    ✏️ Modifier
+                </button>
+                <button class="btn btn-info" onclick="duplicateProduct(currentProductId); closeProductDetailModal();">
+                    📋 Dupliquer
+                </button>
+                <button class="btn btn-danger" onclick="deleteProductFromDetail()">
+                    🗑️ Supprimer
+                </button>
+                <button class="btn btn-secondary" onclick="closeProductDetailModal()">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Vente -->
+    <div id="sale-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">➕ Nouvelle vente</h3>
+                <button class="close-btn" onclick="closeSaleModal()">×</button>
+            </div>
+            <form id="sale-form">
+                <div class="form-group">
+                    <label class="form-label">Date *</label>
+                    <input type="date" class="form-input" id="sale-date" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Produit *</label>
+                    <select class="form-select" id="sale-product" required onchange="updateSalePreview()">
+                        <option value="">Sélectionner un produit...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Canal de vente *</label>
+                    <select class="form-select" id="sale-channel" required onchange="updateSalePreview()">
+                        <option value="">Sélectionner un canal...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Prix de vente (€) *</label>
+                    <input type="number" step="0.01" class="form-input" id="sale-price" required onchange="updateSalePreview()">
+                </div>
+                <div id="sale-preview" style="background: var(--cream); border-radius: 12px; padding: 16px; margin-top: 16px; display: none;">
+                    <strong style="display: block; margin-bottom: 12px;">📊 APERÇU</strong>
+                    <div style="display: grid; gap: 8px; font-size: 0.95rem;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Prix de vente</span>
+                            <strong id="preview-sale-price">0.00 €</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; color: var(--danger);">
+                            <span>Commission (<span id="preview-commission-rate">0</span>%)</span>
+                            <strong id="preview-commission-amount">-0.00 €</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--sand);">
+                            <span>Net reçu</span>
+                            <strong style="color: var(--accent);" id="preview-net-amount">0.00 €</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; color: var(--wood-light);">
+                            <span>Coût fabrication</span>
+                            <span id="preview-manufacturing-cost">-0.00 €</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 2px solid var(--success); color: var(--success);">
+                            <strong>✅ Bénéfice</strong>
+                            <strong id="preview-profit">0.00 €</strong>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeSaleModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">💾 Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Canal -->
+    <div id="channel-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="channel-modal-title">Ajouter un canal</h3>
+                <button class="close-btn" onclick="closeChannelModal()">×</button>
+            </div>
+            <form id="channel-form">
+                <input type="hidden" id="channel-id">
+                <div class="form-group">
+                    <label class="form-label">Nom du canal *</label>
+                    <input type="text" class="form-input" id="channel-name" required placeholder="Ex: Boutique partenaire">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Commission (%) *</label>
+                    <input type="number" step="0.01" class="form-input" id="channel-commission" required placeholder="Ex: 30">
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeChannelModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">💾 Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Taxe -->
+    <div id="tax-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="tax-modal-title">Ajouter une taxe</h3>
+                <button class="close-btn" onclick="closeTaxModal()">×</button>
+            </div>
+            <form id="tax-form">
+                <input type="hidden" id="tax-id">
+                <div class="form-group">
+                    <label class="form-label">Nom de la taxe *</label>
+                    <input type="text" class="form-input" id="tax-name" required placeholder="Ex: URSSAF">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Taux (%) *</label>
+                    <input type="number" step="0.01" class="form-input" id="tax-rate" required placeholder="Ex: 22">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Appliquée sur *</label>
+                    <select class="form-select" id="tax-applied-on" required>
+                        <option value="netRevenue">CA net (après commissions)</option>
+                        <option value="grossRevenue">CA brut (avant commissions)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="tax-active" style="width: 20px; height: 20px;">
+                        <span>Taxe activée</span>
+                    </label>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeTaxModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">💾 Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Charge fixe -->
+    <div id="fixed-cost-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="fixed-cost-modal-title">Ajouter une charge fixe</h3>
+                <button class="close-btn" onclick="closeFixedCostModal()">×</button>
+            </div>
+            <form id="fixed-cost-form">
+                <input type="hidden" id="fixed-cost-id">
+                <div class="form-group">
+                    <label class="form-label">Nom de la charge *</label>
+                    <input type="text" class="form-input" id="fixed-cost-name" required placeholder="Ex: Loyer atelier">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Montant (€) *</label>
+                    <input type="number" step="0.01" class="form-input" id="fixed-cost-amount" required placeholder="Ex: 200">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Fréquence *</label>
+                    <select class="form-select" id="fixed-cost-frequency" required>
+                        <option value="monthly">Mensuelle</option>
+                        <option value="yearly">Annuelle</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Catégorie</label>
+                    <input type="text" class="form-input" id="fixed-cost-category" placeholder="Ex: Local">
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeFixedCostModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">💾 Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Dépense -->
+    <div id="expense-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Ajouter une dépense</h3>
+                <button class="close-btn" onclick="closeExpenseModal()">×</button>
+            </div>
+            <form id="expense-form">
+                <div class="form-group">
+                    <label class="form-label">Date *</label>
+                    <input type="date" class="form-input" id="expense-date" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Montant (€) *</label>
+                    <input type="number" step="0.01" class="form-input" id="expense-amount" required placeholder="Ex: 150">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description *</label>
+                    <input type="text" class="form-input" id="expense-description" required placeholder="Ex: Achat matériel">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Catégorie</label>
+                    <input type="text" class="form-input" id="expense-category" placeholder="Ex: Équipement">
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeExpenseModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">💾 Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Commande client -->
+    <div id="order-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="order-modal-title">Nouvelle commande</h3>
+                <button class="close-btn" onclick="closeOrderModal()">×</button>
+            </div>
+            <form id="order-form">
+                <input type="hidden" id="order-id">
+                <div class="form-group">
+                    <label class="form-label">Nom du client *</label>
+                    <input type="text" class="form-input" id="order-client" required placeholder="Ex: Jean Dupont">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description du projet *</label>
+                    <textarea class="form-textarea" id="order-description" required placeholder="Décrivez la demande du client..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Annotations / Demandes spéciales</label>
+                    <textarea class="form-textarea" id="order-notes" placeholder="Notes personnalisées..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Tarif (€)</label>
+                        <input type="number" step="0.01" class="form-input" id="order-price" placeholder="Ex: 150">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Échéance *</label>
+                        <input type="date" class="form-input" id="order-deadline" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="order-paid" style="width: 20px; height: 20px;">
+                        <span>Paiement validé</span>
+                    </label>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeOrderModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">💾 Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Planning -->
+    <div id="planning-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="planning-modal-title">Nouvelle tâche</h3>
+                <button class="close-btn" onclick="closePlanningModal()">×</button>
+            </div>
+            <form id="planning-form">
+                <input type="hidden" id="planning-id">
+                <div class="form-group">
+                    <label class="form-label">Titre de la tâche *</label>
+                    <input type="text" class="form-input" id="planning-title" required placeholder="Ex: Réaliser commande client">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-textarea" id="planning-description" placeholder="Détails de la tâche..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Date *</label>
+                        <input type="date" class="form-input" id="planning-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Heure</label>
+                        <input type="time" class="form-input" id="planning-time">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="planning-completed" style="width: 20px; height: 20px;">
+                        <span>Tâche terminée</span>
+                    </label>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closePlanningModal()" style="flex: 1;">Annuler</button>
+                    <button type="submit" class="btn btn-success" style="flex: 2;">💾 Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        console.log('✅ Application démarrée - utilisant localStorage');
+        
+        // ============================================
+        // SYSTÈME DE STOCKAGE AVEC LOCALSTORAGE
+        // ============================================
+        const StorageManager = {
+            get(key) {
+                try {
+                    const value = localStorage.getItem(key);
+                    return value ? JSON.parse(value) : null;
+                } catch (error) {
+                    console.error(`Error getting ${key}:`, error);
+                    return null;
+                }
+            },
+
+            set(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                    return true;
+                } catch (error) {
+                    console.error(`Error setting ${key}:`, error);
+                    return false;
+                }
+            },
+
+            delete(key) {
+                try {
+                    localStorage.removeItem(key);
+                    return true;
+                } catch (error) {
+                    console.error(`Error deleting ${key}:`, error);
+                    return false;
+                }
+            },
+
+            list(prefix = '') {
+                try {
+                    const keys = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (key.startsWith(prefix)) {
+                            keys.push(key);
+                        }
+                    }
+                    return keys;
+                } catch (error) {
+                    console.error(`Error listing keys with prefix ${prefix}:`, error);
+                    return [];
+                }
+            },
+
+            clear() {
+                try {
+                    localStorage.clear();
+                    return true;
+                } catch (error) {
+                    console.error('Error clearing storage:', error);
+                    return false;
+                }
+            }
+        };
+
+        // ============================================
+        // GESTION DES DONNÉES
+        // ============================================
+        let materials = [];
+        let products = [];
+        let sales = [];
+        let channels = [];
+        let taxes = [];
+        let fixedCosts = [];
+        let expenses = [];
+        let orders = [];
+        let planning = [];
+        let categories = [];
+        let subcategories = [];
+        let settings = {
+            laborCost: 15,
+            laserPower: 40,
+            electricityPrice: 0.20,
+            priceMultiplier: 3
+        };
+        let currentProductId = null;
+        let currentMaterialId = null;
+
+        // Charger les données au démarrage
+        function loadData() {
+            console.log('Loading data from localStorage...');
+            try {
+                const loadedSettings = StorageManager.get('settings');
+                if (loadedSettings) {
+                    settings = loadedSettings;
+                    console.log('Settings loaded:', settings);
+                }
+
+                // Charger les matières
+                const materialKeys = StorageManager.list('material:');
+                materials = [];
+                for (const key of materialKeys) {
+                    const material = StorageManager.get(key);
+                    if (material) materials.push(material);
+                }
+
+                // Charger les produits
+                const productKeys = StorageManager.list('product:');
+                products = [];
+                for (const key of productKeys) {
+                    const product = StorageManager.get(key);
+                    if (product) products.push(product);
+                }
+
+                // Charger les ventes
+                const saleKeys = StorageManager.list('sale:');
+                sales = [];
+                for (const key of saleKeys) {
+                    const sale = StorageManager.get(key);
+                    if (sale) sales.push(sale);
+                }
+
+                // Charger les canaux
+                const channelKeys = StorageManager.list('channel:');
+                channels = [];
+                for (const key of channelKeys) {
+                    const channel = StorageManager.get(key);
+                    if (channel) channels.push(channel);
+                }
+
+                // Charger les taxes
+                const taxKeys = StorageManager.list('tax:');
+                taxes = [];
+                for (const key of taxKeys) {
+                    const tax = StorageManager.get(key);
+                    if (tax) taxes.push(tax);
+                }
+
+                // Charger les charges fixes
+                const fixedCostKeys = StorageManager.list('fixed-cost:');
+                fixedCosts = [];
+                for (const key of fixedCostKeys) {
+                    const cost = StorageManager.get(key);
+                    if (cost) fixedCosts.push(cost);
+                }
+
+                // Charger les dépenses
+                const expenseKeys = StorageManager.list('expense:');
+                expenses = [];
+                for (const key of expenseKeys) {
+                    const expense = StorageManager.get(key);
+                    if (expense) expenses.push(expense);
+                }
+
+                // Charger les commandes
+                const orderKeys = StorageManager.list('order:');
+                orders = [];
+                for (const key of orderKeys) {
+                    const order = StorageManager.get(key);
+                    if (order) orders.push(order);
+                }
+
+                // Charger le planning
+                const planningKeys = StorageManager.list('planning:');
+                planning = [];
+                for (const key of planningKeys) {
+                    const task = StorageManager.get(key);
+                    if (task) planning.push(task);
+                }
+
+                // Initialiser valeurs par défaut
+                if (channels.length === 0) initDefaultChannels();
+                if (taxes.length === 0) initDefaultTaxes();
+
+                console.log('Data loaded:', {materials: materials.length, products: products.length, sales: sales.length, orders: orders.length, planning: planning.length});
+
+                // Initialiser l'interface
+                updateSettingsForm();
+                renderAll();
+            } catch (error) {
+                console.error('Error in loadData:', error);
+            }
+        }
+
+        function initDefaultChannels() {
+            const defaults = [
+                {id: 'direct', name: 'Vente directe', commission: 0, active: true},
+                {id: 'online', name: 'Vente en ligne', commission: 5, active: true},
+                {id: 'shop', name: 'Boutique partenaire', commission: 30, active: true}
+            ];
+            defaults.forEach(ch => {
+                StorageManager.set(`channel:${ch.id}`, ch);
+                channels.push(ch);
+            });
+        }
+
+        function initDefaultTaxes() {
+            const defaults = [
+                {id: 'urssaf', name: 'URSSAF', rate: 22, active: false, appliedOn: 'netRevenue'},
+                {id: 'tva', name: 'TVA', rate: 20, active: false, appliedOn: 'grossRevenue'}
+            ];
+            defaults.forEach(tx => {
+                StorageManager.set(`tax:${tx.id}`, tx);
+                taxes.push(tx);
+            });
+        }
+
+        // Sauvegarder un matériau
+        function saveMaterial(material) {
+            console.log('Saving material:', material.name, 'with ID:', material.id);
+            StorageManager.set(`material:${material.id}`, material);
+            
+            const index = materials.findIndex(m => m.id === material.id);
+            console.log('Material index in array:', index);
+            
+            if (index >= 0) {
+                materials[index] = material;
+                console.log('Updated existing material at index', index);
+            } else {
+                materials.push(material);
+                console.log('Added new material, total now:', materials.length);
+            }
+            
+            console.log('All materials:', materials.map(m => m.name));
+            trackModification();
+        }
+
+        // Sauvegarder un produit
+        function saveProduct(product) {
+            console.log('Saving product:', product.name);
+            StorageManager.set(`product:${product.id}`, product);
+            const index = products.findIndex(p => p.id === product.id);
+            if (index >= 0) {
+                products[index] = product;
+            } else {
+                products.push(product);
+            }
+            trackModification();
+        }
+
+        // Sauvegarder les paramètres
+        function saveSettings() {
+            StorageManager.set('settings', settings);
+            trackModification();
+        }
+
+        // ============================================
+        // NAVIGATION
+        // ============================================
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const screen = this.dataset.screen;
+                switchScreen(screen);
+            });
+        });
+
+        function switchScreen(screenName) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(`${screenName}-screen`).classList.add('active');
+            document.querySelector(`[data-screen="${screenName}"]`).classList.add('active');
+            
+            renderAll();
+        }
+
+        // ============================================
+        // BOUTON FLOTTANT
+        // ============================================
+        document.getElementById('fab-button').addEventListener('click', function() {
+            const activeScreen = document.querySelector('.screen.active').id;
+            if (activeScreen === 'materials-screen') {
+                openMaterialModal();
+            } else if (activeScreen === 'products-screen') {
+                openProductModal();
+            } else {
+                openProductModal();
+            }
+        });
+
+        // ============================================
+        // MATIÈRES PREMIÈRES
+        // ============================================
+        function openMaterialModal(materialId = null) {
+            currentMaterialId = materialId;
+            const modal = document.getElementById('material-modal');
+            const form = document.getElementById('material-form');
+            const title = document.getElementById('material-modal-title');
+
+            if (materialId) {
+                const material = materials.find(m => m.id === materialId);
+                title.textContent = 'Modifier la matière première';
+                document.getElementById('material-id').value = material.id;
+                document.getElementById('material-name').value = material.name;
+                document.getElementById('material-price').value = material.price;
+            } else {
+                title.textContent = 'Ajouter une matière première';
+                form.reset();
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closeMaterialModal() {
+            document.getElementById('material-modal').classList.remove('active');
+            document.getElementById('material-form').reset();
+            document.getElementById('material-id').value = '';
+            currentMaterialId = null;
+        }
+
+        document.getElementById('material-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('material-id').value || `mat_${Date.now()}`;
+            const name = document.getElementById('material-name').value;
+            const price = parseFloat(document.getElementById('material-price').value);
+            const categoryId = document.getElementById('material-category').value;
+            const subcategoryId = document.getElementById('material-subcategory').value;
+            
+            if (!categoryId || !subcategoryId) {
+                alert('Veuillez sélectionner une catégorie et une sous-catégorie');
+                return;
+            }
+            
+            // Valeurs fixées automatiquement
+            const category = 'Matière';
+            const unit = 'unité';
+            const refQuantity = 1;
+            const unitCost = price;
+
+            const material = { id, name, category, unit, refQuantity, price, unitCost, categoryId, subcategoryId };
+            saveMaterial(material);
+            
+            // Recalculer tous les produits qui utilisent cette matière
+            recalculateAllProducts();
+            
+            closeMaterialModal();
+            renderAll();
+        });
+
+        function renderMaterialsList() {
+            const container = document.getElementById('materials-list');
+            
+            if (materials.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📦</div>
+                        <div class="empty-text">Aucune matière première enregistrée</div>
+                        <button class="btn btn-primary" onclick="openMaterialModal()">
+                            ➕ Ajouter une matière
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="item-list">
+                    ${materials.map(material => {
+                        const usedIn = products.filter(p => p.materials.some(m => m.materialId === material.id));
+                        return `
+                            <div class="item-card">
+                                <div style="display: flex; justify-content: space-between; align-items: start; gap: 12px;">
+                                    <div style="flex: 1; cursor: pointer;" onclick="openMaterialModal('${material.id}')">
+                                        <div class="item-header">
+                                            <div>
+                                                <div class="item-name">${material.name}</div>
+                                                ${usedIn.length > 0 ? `<span class="badge badge-info" style="margin-top: 4px;">Utilisée dans ${usedIn.length} création${usedIn.length > 1 ? 's' : ''}</span>` : ''}
+                                            </div>
+                                        </div>
+                                        <div class="item-details">
+                                            <div>
+                                                <small style="color: var(--wood-light);">Prix unitaire</small>
+                                            </div>
+                                            <div class="item-price">${material.price.toFixed(2)} €</div>
+                                        </div>
+                                    </div>
+                                    <button onclick="deleteMaterial('${material.id}'); event.stopPropagation();" class="btn btn-danger btn-small" title="Supprimer">
+                                        🗑️
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function deleteMaterial(materialId) {
+            const material = materials.find(m => m.id === materialId);
+            const usedInProducts = products.filter(p => p.materials.some(m => m.materialId === materialId));
+            
+            if (usedInProducts.length > 0) {
+                const productNames = usedInProducts.map(p => `• ${p.name}`).join('\n');
+                const confirmMsg = `⚠️ ATTENTION\n\nCette matière est utilisée dans ${usedInProducts.length} création(s) :\n\n${productNames}\n\n❌ La supprimer cassera les calculs de coûts de ces produits.\n\nVoulez-vous vraiment continuer ?`;
+                
+                if (!confirm(confirmMsg)) return;
+            } else {
+                if (!confirm(`Supprimer la matière "${material.name}" ?`)) return;
+            }
+            
+            StorageManager.delete(`material:${materialId}`);
+            materials = materials.filter(m => m.id !== materialId);
+            
+            // Recalculer tous les produits qui utilisaient cette matière
+            if (usedInProducts.length > 0) {
+                recalculateAllProducts();
+            }
+            
+            renderAll();
+            showNotification('✅ Matière supprimée', 'success');
+        }
+
+        // ============================================
+        // PRODUITS
+        // ============================================
+        let productMaterialsCount = 0;
+
+        function openProductModal(productId = null) {
+            console.log('=== OPENING PRODUCT MODAL ===');
+            console.log('Product ID:', productId);
+            
+            currentProductId = productId;
+            const modal = document.getElementById('product-modal');
+            const form = document.getElementById('product-form');
+            const title = document.getElementById('product-modal-title');
+
+            // Réinitialiser la liste des matières
+            productMaterialsCount = 0;
+            document.getElementById('product-materials-list').innerHTML = '';
+
+            if (productId) {
+                // MODE MODIFICATION
+                const product = products.find(p => p.id === productId);
+                console.log('Found product:', product);
+                
+                if (product) {
+                    title.textContent = 'Modifier la création';
+                    
+                    // Remplir directement les champs SANS reset
+                    document.getElementById('product-id').value = product.id;
+                    document.getElementById('product-name').value = product.name;
+                    document.getElementById('product-description').value = product.description || '';
+                    document.getElementById('product-laser-time').value = product.laserTime || 0;
+                    document.getElementById('product-manual-time').value = product.manualTime || 0;
+                    document.getElementById('product-final-price').value = product.pricing?.finalPrice || 0;
+
+                    console.log('Fields filled. Loading materials...');
+                    
+                    // Charger les matières avec un délai
+                    setTimeout(() => {
+                        console.log('Loading materials:', product.materials);
+                        product.materials.forEach(mat => {
+                            addProductMaterial(mat.materialId, mat.quantity);
+                        });
+                        updateProductCostPreview();
+                    }, 100);
+                } else {
+                    console.error('Product not found!');
+                }
+            } else {
+                // MODE CRÉATION
+                title.textContent = 'Ajouter une création';
+                form.reset();
+                document.getElementById('product-id').value = '';
+            }
+
+            modal.classList.add('active');
+            
+            setTimeout(() => {
+                updateProductCostPreview();
+            }, 150);
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.remove('active');
+            document.getElementById('product-form').reset();
+            currentProductId = null;
+            productMaterialsCount = 0;
+        }
+
+        function addProductMaterial(materialId = '', quantity = 0) {
+            console.log('Adding material:', materialId, 'quantity:', quantity);
+            const container = document.getElementById('product-materials-list');
+            const index = productMaterialsCount++;
+
+            const div = document.createElement('div');
+            div.className = 'material-input-group';
+            div.dataset.index = index;
+            div.innerHTML = `
+                <div class="material-input-header">
+                    <strong>Matière #${index + 1}</strong>
+                    <button type="button" class="remove-material-btn" onclick="removeProductMaterial(${index})">Supprimer</button>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Matière première</label>
+                    <select class="form-select product-material-select" data-index="${index}" required>
+                        <option value="">Sélectionner...</option>
+                        ${materials.map(m => `
+                            <option value="${m.id}" ${m.id === materialId ? 'selected' : ''}>
+                                ${m.name} (${m.unitCost.toFixed(2)} €/${m.unit})
+                            </option>
+                        `).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Quantité utilisée</label>
+                    <input type="number" step="0.01" class="form-input product-material-quantity" data-index="${index}" value="${quantity}" required>
+                </div>
+            `;
+
+            container.appendChild(div);
+
+            // Ajouter les événements
+            div.querySelector('.product-material-select').addEventListener('change', updateProductCostPreview);
+            div.querySelector('.product-material-quantity').addEventListener('input', updateProductCostPreview);
+            
+            console.log('Material added to form');
+        }
+
+        function removeProductMaterial(index) {
+            const element = document.querySelector(`[data-index="${index}"]`);
+            if (element) {
+                element.remove();
+                updateProductCostPreview();
+            }
+        }
+
+        function updateProductCostPreview() {
+            const materialSelects = document.querySelectorAll('.product-material-select');
+            const quantityInputs = document.querySelectorAll('.product-material-quantity');
+            
+            let materialsCost = 0;
+            materialSelects.forEach((select, i) => {
+                const materialId = select.value;
+                const quantity = parseFloat(quantityInputs[i].value) || 0;
+                if (materialId) {
+                    const material = materials.find(m => m.id === materialId);
+                    if (material) {
+                        materialsCost += material.unitCost * quantity;
+                    }
+                }
+            });
+
+            const laserTimeMinutes = parseFloat(document.getElementById('product-laser-time').value) || 0;
+            const manualTimeMinutes = parseFloat(document.getElementById('product-manual-time').value) || 0;
+
+            // Convertir minutes en heures
+            const laserTimeHours = laserTimeMinutes / 60;
+            const manualTimeHours = manualTimeMinutes / 60;
+
+            const electricityCost = (settings.laserPower * laserTimeHours / 1000) * settings.electricityPrice;
+            const laborCost = manualTimeHours * settings.laborCost;
+            const totalCost = materialsCost + electricityCost + laborCost;
+            const recommendedPrice = totalCost * settings.priceMultiplier;
+
+            document.getElementById('preview-materials-cost').textContent = `${materialsCost.toFixed(2)} €`;
+            document.getElementById('preview-electricity-cost').textContent = `${electricityCost.toFixed(2)} €`;
+            document.getElementById('preview-labor-cost').textContent = `${laborCost.toFixed(2)} €`;
+            document.getElementById('preview-total-cost').textContent = `${totalCost.toFixed(2)} €`;
+            
+            document.getElementById('multiplier-hint').textContent = settings.priceMultiplier;
+            document.getElementById('recommended-price-hint').textContent = `${recommendedPrice.toFixed(2)} €`;
+        }
+
+        document.getElementById('product-laser-time').addEventListener('input', updateProductCostPreview);
+        document.getElementById('product-manual-time').addEventListener('input', updateProductCostPreview);
+
+        document.getElementById('product-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('product-id').value || `prod_${Date.now()}`;
+            const name = document.getElementById('product-name').value;
+            const description = document.getElementById('product-description').value;
+            const laserTime = parseFloat(document.getElementById('product-laser-time').value) || 0;
+            const manualTime = parseFloat(document.getElementById('product-manual-time').value) || 0;
+            const finalPrice = parseFloat(document.getElementById('product-final-price').value) || 0;
+
+            const productMaterials = [];
+            const materialSelects = document.querySelectorAll('.product-material-select');
+            const quantityInputs = document.querySelectorAll('.product-material-quantity');
+            
+            materialSelects.forEach((select, i) => {
+                const materialId = select.value;
+                const quantity = parseFloat(quantityInputs[i].value) || 0;
+                if (materialId && quantity > 0) {
+                    productMaterials.push({ materialId, quantity });
+                }
+            });
+
+            const costs = calculateProductCosts(productMaterials, laserTime, manualTime);
+            const recommendedPrice = costs.totalCost * settings.priceMultiplier;
+            const margin = finalPrice - costs.totalCost;
+            const marginPercentage = finalPrice > 0 ? (margin / finalPrice) * 100 : 0;
+            
+            const product = {
+                id,
+                name,
+                description,
+                materials: productMaterials,
+                laserTime,
+                manualTime,
+                costs,
+                pricing: {
+                    recommendedPrice,
+                    finalPrice,
+                    margin,
+                    marginPercentage
+                },
+                updatedAt: new Date().toISOString()
+            };
+
+            saveProduct(product);
+            closeProductModal();
+            renderAll();
+        });
+
+        function calculateProductCosts(productMaterials, laserTimeMinutes, manualTimeMinutes) {
+            let materialsCost = 0;
+            productMaterials.forEach(pm => {
+                const material = materials.find(m => m.id === pm.materialId);
+                if (material) {
+                    materialsCost += material.unitCost * pm.quantity;
+                }
+            });
+
+            // Convertir minutes en heures
+            const laserTimeHours = laserTimeMinutes / 60;
+            const manualTimeHours = manualTimeMinutes / 60;
+
+            const electricityCost = (settings.laserPower * laserTimeHours / 1000) * settings.electricityPrice;
+            const laborCost = manualTimeHours * settings.laborCost;
+            const totalCost = materialsCost + electricityCost + laborCost;
+
+            return { materialsCost, electricityCost, laborCost, totalCost };
+        }
+
+        function recalculateAllProducts() {
+            for (const product of products) {
+                product.costs = calculateProductCosts(product.materials, product.laserTime, product.manualTime);
+                saveProduct(product);
+            }
+        }
+
+        function renderProductsList() {
+            const container = document.getElementById('products-list');
+            
+            if (products.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🎨</div>
+                        <div class="empty-text">Aucune création enregistrée</div>
+                        <button class="btn btn-primary" onclick="openProductModal()">
+                            ➕ Ajouter une création
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="item-list">
+                    ${products.map(product => `
+                        <div class="item-card" onclick="showProductDetail('${product.id}')">
+                            <div class="item-header">
+                                <div class="item-name">${product.name}</div>
+                            </div>
+                            ${product.description ? `<p style="color: var(--wood-light); margin: 8px 0; font-size: 0.9rem;">${product.description}</p>` : ''}
+                            <div style="display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap;">
+                                ${product.materials.length > 0 ? `<span class="badge badge-info">${product.materials.length} matière${product.materials.length > 1 ? 's' : ''}</span>` : ''}
+                                ${product.laserTime > 0 ? `<span class="badge badge-info">⚡ ${product.laserTime}min</span>` : ''}
+                                ${product.manualTime > 0 ? `<span class="badge badge-info">👷 ${product.manualTime}min</span>` : ''}
+                            </div>
+                            <div class="item-details">
+                                <div>
+                                    <small style="color: var(--wood-light);">Coût de fabrication</small>
+                                </div>
+                                <div class="item-price">${product.costs.totalCost.toFixed(2)} €</div>
+                            </div>
+                            <div class="item-details" style="border-top: none; margin-top: 4px;">
+                                <div>
+                                    <small style="color: var(--wood-light);">Prix de vente</small>
+                                </div>
+                                <div style="font-family: 'Crimson Pro', serif; font-size: 1.1rem; font-weight: 600; color: var(--success);">
+                                    ${product.pricing?.finalPrice?.toFixed(2) || '0.00'} €
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ============================================
+        // DÉTAILS PRODUIT
+        // ============================================
+        function showProductDetail(productId) {
+            currentProductId = productId;
+            const product = products.find(p => p.id === productId);
+            const modal = document.getElementById('product-detail-modal');
+            const content = document.getElementById('product-detail-content');
+
+            document.getElementById('product-detail-title').textContent = product.name;
+
+            const materialsHTML = product.materials.map(pm => {
+                const material = materials.find(m => m.id === pm.materialId);
+                if (!material) return '';
+                const cost = material.unitCost * pm.quantity;
+                return `
+                    <div class="cost-row">
+                        <span class="cost-label">${material.name}</span>
+                        <span class="cost-value">
+                            ${pm.quantity} ${material.unit} × ${material.unitCost.toFixed(2)} € = ${cost.toFixed(2)} €
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            content.innerHTML = `
+                ${product.description ? `
+                    <div style="background: var(--cream); padding: 16px; border-radius: 12px; margin-bottom: 20px;">
+                        <strong style="display: block; margin-bottom: 8px; color: var(--wood-medium);">Description</strong>
+                        <p style="color: var(--wood-dark);">${product.description}</p>
+                    </div>
+                ` : ''}
+
+                <div style="background: var(--cream); padding: 16px; border-radius: 12px; margin-bottom: 20px;">
+                    <strong style="display: block; margin-bottom: 12px; color: var(--wood-medium);">Temps de fabrication</strong>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <div style="font-size: 0.85rem; color: var(--wood-light); margin-bottom: 4px;">Gravure laser</div>
+                            <div style="font-weight: 600; color: var(--wood-dark);">${product.laserTime} min</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.85rem; color: var(--wood-light); margin-bottom: 4px;">Travail manuel</div>
+                            <div style="font-weight: 600; color: var(--wood-dark);">${product.manualTime} min</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cost-breakdown">
+                    <strong style="display: block; margin-bottom: 16px; color: var(--wood-medium); font-size: 1.1rem;">Détail des coûts</strong>
+                    
+                    ${product.materials.length > 0 ? `
+                        <div style="margin-bottom: 16px;">
+                            <strong style="display: block; margin-bottom: 8px; color: var(--wood-light); font-size: 0.9rem;">MATIÈRES PREMIÈRES</strong>
+                            ${materialsHTML}
+                        </div>
+                    ` : ''}
+
+                    <div class="cost-row">
+                        <span class="cost-label">Coût électricité</span>
+                        <span class="cost-value">${product.costs.electricityCost.toFixed(2)} €</span>
+                    </div>
+                    <div class="cost-row">
+                        <span class="cost-label">Coût travail manuel</span>
+                        <span class="cost-value">${product.costs.laborCost.toFixed(2)} €</span>
+                    </div>
+                    <div class="cost-row">
+                        <span class="cost-label">COÛT TOTAL</span>
+                        <span class="cost-value">${product.costs.totalCost.toFixed(2)} €</span>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 16px; color: var(--wood-light); font-size: 0.85rem;">
+                    Dernière mise à jour : ${new Date(product.updatedAt).toLocaleDateString('fr-FR')}
+                </div>
+            `;
+
+            modal.classList.add('active');
+        }
+
+        function closeProductDetailModal() {
+            document.getElementById('product-detail-modal').classList.remove('active');
+            currentProductId = null;
+        }
+
+        function editProductFromDetail() {
+            console.log('=== EDIT BUTTON CLICKED ===');
+            console.log('Current product ID:', currentProductId);
+            
+            const product = products.find(p => p.id === currentProductId);
+            console.log('Found product:', product);
+            
+            if (!product) {
+                alert('⚠️ Erreur : Produit non trouvé !');
+                return;
+            }
+            
+            closeProductDetailModal();
+            openProductModal(currentProductId);
+        }
+
+        function deleteProductFromDetail() {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cette création ?')) return;
+            
+            StorageManager.delete(`product:${currentProductId}`);
+            products = products.filter(p => p.id !== currentProductId);
+            trackModification();
+            
+            closeProductDetailModal();
+            renderAll();
+        }
+
+        // ============================================
+        // PARAMÈTRES
+        // ============================================
+        function updateSettingsForm() {
+            document.getElementById('labor-cost').value = settings.laborCost;
+            document.getElementById('laser-power').value = settings.laserPower;
+            document.getElementById('electricity-price').value = settings.electricityPrice;
+            document.getElementById('price-multiplier').value = settings.priceMultiplier;
+        }
+
+        document.getElementById('basic-settings-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            settings.laborCost = parseFloat(document.getElementById('labor-cost').value);
+            settings.laserPower = parseFloat(document.getElementById('laser-power').value);
+            settings.electricityPrice = parseFloat(document.getElementById('electricity-price').value);
+            
+            StorageManager.set('settings', settings);
+            recalculateAllProducts();
+            showNotification('✅ Paramètres enregistrés !', 'success');
+        });
+
+        document.getElementById('pricing-settings-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            settings.priceMultiplier = parseFloat(document.getElementById('price-multiplier').value);
+            StorageManager.set('settings', settings);
+            recalculateAllProducts();
+            showNotification('✅ Multiplicateur enregistré !', 'success');
+        });
+
+        // ============================================
+        // EXPORT / IMPORT / RESET
+        // ============================================
+        function exportData() {
+            const data = {
+                version: '1.0',
+                exportDate: new Date().toISOString(),
+                settings,
+                materials,
+                products
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const dateStr = new Date().toISOString().split('T')[0];
+            const timeStr = new Date().toTimeString().split(' ')[0].replace(/:/g, '-');
+            a.download = `atelier-backup-${dateStr}-${timeStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            StorageManager.set('last-export-date', new Date().toISOString());
+            
+            showNotification('✅ Données exportées avec succès !', 'success');
+            updateSyncStatus();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (!data.version || !data.exportDate) {
+                        alert('❌ Fichier invalide.');
+                        return;
+                    }
+
+                    const importDate = new Date(data.exportDate).toLocaleString('fr-FR');
+                    const confirmMsg = `Importer les données du ${importDate} ?\n\n` +
+                        `- ${data.materials?.length || 0} matières\n` +
+                        `- ${data.products?.length || 0} créations\n\n` +
+                        `Vos données actuelles seront remplacées.`;
+                    
+                    if (!confirm(confirmMsg)) return;
+
+                    // Importer
+                    if (data.settings) {
+                        settings = data.settings;
+                        saveSettings();
+                        updateSettingsForm();
+                    }
+
+                    if (data.materials) {
+                        for (const material of data.materials) {
+                            saveMaterial(material);
+                        }
+                    }
+
+                    if (data.products) {
+                        for (const product of data.products) {
+                            saveProduct(product);
+                        }
+                    }
+
+                    StorageManager.set('last-import-date', new Date().toISOString());
+
+                    showNotification('✅ Données importées !', 'success');
+                    renderAll();
+                    updateSyncStatus();
+                    
+                } catch (error) {
+                    console.error('Import error:', error);
+                    alert('❌ Erreur lors de l\'import.');
+                }
+            };
+            reader.readAsText(file);
+            
+            event.target.value = '';
+        }
+
+        function resetData() {
+            if (!confirm('⚠️ Supprimer TOUTES les données ?')) return;
+            if (!confirm('Confirmez-vous ?')) return;
+
+            StorageManager.clear();
+
+            materials = [];
+            products = [];
+            settings = {
+                laborCost: 15,
+                laserPower: 40,
+                electricityPrice: 0.20
+            };
+
+            updateSettingsForm();
+            renderAll();
+            alert('✅ Application réinitialisée !');
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type}`;
+            notification.style.cssText = 'position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 1000; min-width: 300px; animation: slideDown 0.3s ease-out;';
+            notification.innerHTML = `
+                <span>${type === 'success' ? '✅' : 'ℹ️'}</span>
+                <span>${message}</span>
+            `;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'fadeOut 0.3s ease-out';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        function updateSyncStatus() {
+            const lastExport = StorageManager.get('last-export-date');
+            const lastImport = StorageManager.get('last-import-date');
+            const lastModified = StorageManager.get('last-modified-date');
+
+            const syncAlert = document.getElementById('sync-alert');
+            const syncAlertTitle = document.getElementById('sync-alert-title');
+            const syncAlertText = document.getElementById('sync-alert-text');
+
+            let modificationCount = 0;
+            if (lastModified && lastExport) {
+                const modDate = new Date(lastModified);
+                const expDate = new Date(lastExport);
+                if (modDate > expDate) {
+                    modificationCount = products.length + materials.length;
+                }
+            } else if (lastModified && !lastExport) {
+                modificationCount = products.length + materials.length;
+            }
+
+            if (modificationCount > 0 && (products.length > 0 || materials.length > 0)) {
+                syncAlert.style.display = 'flex';
+                syncAlertTitle.textContent = '⚠️ Pensez à synchroniser !';
+                syncAlertText.textContent = `Données non synchronisées.`;
+                syncAlert.className = 'alert alert-info';
+            } else if (lastExport) {
+                syncAlert.style.display = 'flex';
+                syncAlertTitle.textContent = '✅ Données à jour';
+                const exportDate = new Date(lastExport).toLocaleString('fr-FR');
+                syncAlertText.textContent = `Dernière synchro : ${exportDate}`;
+                syncAlert.className = 'alert alert-success';
+            } else {
+                syncAlert.style.display = 'none';
+            }
+
+            const syncStatus = document.getElementById('sync-status');
+            const syncStatusText = document.getElementById('sync-status-text');
+            
+            if (lastExport) {
+                syncStatus.style.display = 'flex';
+                const exportDate = new Date(lastExport).toLocaleString('fr-FR');
+                syncStatusText.innerHTML = `<strong>Dernier export :</strong> ${exportDate}`;
+                
+                if (lastImport) {
+                    const importDate = new Date(lastImport).toLocaleString('fr-FR');
+                    syncStatusText.innerHTML += `<br><strong>Dernier import :</strong> ${importDate}`;
+                }
+            }
+        }
+
+        function trackModification() {
+            StorageManager.set('last-modified-date', new Date().toISOString());
+            updateSyncStatus();
+        }
+
+        // ============================================
+        // ACCUEIL
+        // ============================================
+        function renderHome() {
+            document.getElementById('total-materials').textContent = materials.length;
+            document.getElementById('total-products').textContent = products.length;
+
+            const recentContainer = document.getElementById('recent-products');
+            const recentProducts = [...products].sort((a, b) => 
+                new Date(b.updatedAt) - new Date(a.updatedAt)
+            ).slice(0, 3);
+
+            if (recentProducts.length === 0) {
+                recentContainer.innerHTML = '<div class="empty-text">Aucune création récente</div>';
+            } else {
+                recentContainer.innerHTML = recentProducts.map(product => `
+                    <div class="item-card" onclick="showProductDetail('${product.id}')" style="margin-bottom: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div class="item-name">${product.name}</div>
+                            <div class="item-price">${product.costs.totalCost.toFixed(2)} €</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const materialUsage = {};
+            products.forEach(product => {
+                product.materials.forEach(pm => {
+                    materialUsage[pm.materialId] = (materialUsage[pm.materialId] || 0) + 1;
+                });
+            });
+
+            const topMaterialIds = Object.entries(materialUsage)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([id]) => id);
+
+            const topMaterialsContainer = document.getElementById('top-materials');
+            if (topMaterialIds.length === 0) {
+                topMaterialsContainer.innerHTML = '<div class="empty-text">Aucune matière utilisée</div>';
+            } else {
+                topMaterialsContainer.innerHTML = topMaterialIds.map(id => {
+                    const material = materials.find(m => m.id === id);
+                    if (!material) return '';
+                    const usage = materialUsage[id];
+                    return `
+                        <div class="item-card" onclick="openMaterialModal('${id}')" style="margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div class="item-name">${material.name}</div>
+                                    <span class="item-category">${material.category}</span>
+                                </div>
+                                <div>
+                                    <span class="badge badge-info">Utilisée ${usage}×</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // ============================================
+        // RENDER
+        // ============================================
+        function renderAll() {
+            const activeScreen = document.querySelector('.screen.active');
+            if (!activeScreen) return;
+            const screenId = activeScreen.id;
+            
+            if (screenId === 'home-screen') {
+                renderDashboard();
+            } else if (screenId === 'materials-screen') {
+                renderMaterialsList();
+            } else if (screenId === 'products-screen') {
+                renderProductsList();
+            } else if (screenId === 'sales-screen') {
+                renderSales();
+            } else if (screenId === 'finances-screen') {
+                renderFinancialSummary();
+            } else if (screenId === 'orders-screen') {
+                renderOrders();
+            } else if (screenId === 'planning-screen') {
+                renderWeeklyPlanning();
+            } else if (screenId === 'settings-screen') {
+                renderChannels();
+                renderTaxes();
+                renderFixedCosts();
+                renderExpenses();
+                renderCategories();
+                renderSubcategories();
+            }
+        }
+        
+        function renderSales() {
+            const container = document.getElementById('sales-list');
+            if (sales.length === 0) {
+                container.innerHTML = '<div class="empty-text">Aucune vente enregistrée</div>';
+                return;
+            }
+            
+            const sortedSales = [...sales].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            container.innerHTML = sortedSales.map(sale => `
+                <div class="item-card">
+                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 12px;">
+                        <div style="flex: 1;">
+                            <div class="item-name">${sale.productName}</div>
+                            <small style="color: var(--wood-light);">
+                                ${new Date(sale.date).toLocaleDateString('fr-FR')} • ${sale.channelName}
+                            </small>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="item-price">${sale.salePrice.toFixed(2)} €</div>
+                            <small style="color: var(--success); display: block;">
+                                Profit: ${sale.profit.toFixed(2)} €
+                            </small>
+                        </div>
+                        <button onclick="deleteSale('${sale.id}'); event.stopPropagation();" class="btn btn-danger btn-small" title="Supprimer">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function deleteSale(saleId) {
+            if (!confirm('Supprimer cette vente ?')) return;
+            
+            StorageManager.delete(`sale:${saleId}`);
+            const index = sales.findIndex(s => s.id === saleId);
+            if (index >= 0) {
+                sales.splice(index, 1);
+            }
+            
+            renderAll();
+            showNotification('✅ Vente supprimée', 'success');
+        }
+        
+        function switchSalesTab(tab) {
+            document.querySelectorAll('#sales-screen .tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('#sales-screen .tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`sales-${tab}`).classList.add('active');
+            
+            renderSales();
+        }
+        
+        function switchFinanceTab(tab) {
+            document.querySelectorAll('#finances-screen .tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('#finances-screen .tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`finance-${tab}`).classList.add('active');
+            
+            if (tab === 'overview') renderFinancialSummary();
+            if (tab === 'expenses') renderExpenses();
+        }
+        
+        function switchSettingsTab(tab) {
+            document.querySelectorAll('#settings-screen .tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('#settings-screen .tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`settings-${tab}`).classList.add('active');
+            
+            renderAll();
+        }
+        
+        function loadMonthlyFinances() {
+            // À implémenter pour la sélection par mois
+        }
+        
+        function updateSyncStatus() {
+            // Fonction de sync - peut rester vide pour l'instant
+        }
+        
+        function renderHome() {
+            renderDashboard();
+        }
+
+        // ============================================
+        // INITIALISATION
+        // ============================================
+        window.addEventListener('error', function(e) {
+            console.error('❌ ERREUR:', e.message, e.filename, e.lineno);
+        });
+        
+
+// FONCTIONS VENTES
+function openSaleModal() {
+    const modal = document.getElementById('sale-modal');
+    document.getElementById('sale-date').valueAsDate = new Date();
+    
+    const productSelect = document.getElementById('sale-product');
+    productSelect.innerHTML = '<option value="">Sélectionner un produit...</option>' +
+        products.map(p => `<option value="${p.id}">${p.name} - ${p.pricing?.finalPrice?.toFixed(2) || '0.00'} €</option>`).join('');
+    
+    const channelSelect = document.getElementById('sale-channel');
+    channelSelect.innerHTML = '<option value="">Sélectionner un canal...</option>' +
+        channels.filter(c => c.active).map(c => `<option value="${c.id}">${c.name} (${c.commission}%)</option>`).join('');
+    
+    // Listener pour pré-remplir le prix
+    productSelect.addEventListener('change', function() {
+        const productId = this.value;
+        if (productId) {
+            const product = products.find(p => p.id === productId);
+            if (product && product.pricing?.finalPrice) {
+                document.getElementById('sale-price').value = product.pricing.finalPrice.toFixed(2);
+                updateSalePreview();
+            }
+        }
+    });
+    
+    modal.classList.add('active');
+}
+
+function closeSaleModal() {
+    document.getElementById('sale-modal').classList.remove('active');
+    document.getElementById('sale-form').reset();
+    document.getElementById('sale-preview').style.display = 'none';
+}
+
+function updateSalePreview() {
+    const productId = document.getElementById('sale-product').value;
+    const channelId = document.getElementById('sale-channel').value;
+    const salePrice = parseFloat(document.getElementById('sale-price').value) || 0;
+    
+    if (!productId || !channelId || !salePrice) {
+        document.getElementById('sale-preview').style.display = 'none';
+        return;
+    }
+    
+    const product = products.find(p => p.id === productId);
+    const channel = channels.find(c => c.id === channelId);
+    
+    const commissionAmount = (salePrice * channel.commission) / 100;
+    const netAmount = salePrice - commissionAmount;
+    const profit = netAmount - product.costs.totalCost;
+    
+    document.getElementById('preview-sale-price').textContent = salePrice.toFixed(2) + ' €';
+    document.getElementById('preview-commission-rate').textContent = channel.commission;
+    document.getElementById('preview-commission-amount').textContent = commissionAmount.toFixed(2) + ' €';
+    document.getElementById('preview-net-amount').textContent = netAmount.toFixed(2) + ' €';
+    document.getElementById('preview-manufacturing-cost').textContent = product.costs.totalCost.toFixed(2) + ' €';
+    document.getElementById('preview-profit').textContent = profit.toFixed(2) + ' €';
+    
+    document.getElementById('sale-preview').style.display = 'block';
+}
+
+document.getElementById('sale-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const productId = document.getElementById('sale-product').value;
+    const channelId = document.getElementById('sale-channel').value;
+    const salePrice = parseFloat(document.getElementById('sale-price').value);
+    const date = document.getElementById('sale-date').value;
+    
+    const product = products.find(p => p.id === productId);
+    const channel = channels.find(c => c.id === channelId);
+    
+    const commissionAmount = (salePrice * channel.commission) / 100;
+    const netRevenue = salePrice - commissionAmount;
+    const profit = netRevenue - product.costs.totalCost;
+    
+    const sale = {
+        id: `sale_${Date.now()}`,
+        date,
+        productId,
+        productName: product.name,
+        channelId,
+        channelName: channel.name,
+        salePrice,
+        commission: { rate: channel.commission, amount: commissionAmount },
+        manufacturingCost: product.costs.totalCost,
+        netRevenue,
+        profit,
+        profitMargin: (profit / netRevenue) * 100
+    };
+    
+    StorageManager.set(`sale:${sale.id}`, sale);
+    sales.push(sale);
+    
+    closeSaleModal();
+    renderAll();
+    showNotification('✅ Vente enregistrée !', 'success');
+});
+
+// FONCTIONS CANAUX
+function openChannelModal(channelId = null) {
+    const modal = document.getElementById('channel-modal');
+    const form = document.getElementById('channel-form');
+    
+    if (channelId) {
+        const channel = channels.find(c => c.id === channelId);
+        document.getElementById('channel-modal-title').textContent = 'Modifier le canal';
+        document.getElementById('channel-id').value = channel.id;
+        document.getElementById('channel-name').value = channel.name;
+        document.getElementById('channel-commission').value = channel.commission;
+    } else {
+        document.getElementById('channel-modal-title').textContent = 'Ajouter un canal';
+        form.reset();
+    }
+    
+    modal.classList.add('active');
+}
+
+function closeChannelModal() {
+    document.getElementById('channel-modal').classList.remove('active');
+}
+
+document.getElementById('channel-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const id = document.getElementById('channel-id').value || `ch_${Date.now()}`;
+    const name = document.getElementById('channel-name').value;
+    const commission = parseFloat(document.getElementById('channel-commission').value);
+    
+    const channel = { id, name, commission, active: true };
+    
+    StorageManager.set(`channel:${id}`, channel);
+    const index = channels.findIndex(c => c.id === id);
+    if (index >= 0) {
+        channels[index] = channel;
+    } else {
+        channels.push(channel);
+    }
+    
+    closeChannelModal();
+    renderAll();
+    showNotification('✅ Canal enregistré !', 'success');
+});
+
+function renderChannels() {
+    const container = document.getElementById('channels-list');
+    if (channels.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucun canal</div>';
+        return;
+    }
+    
+    container.innerHTML = channels.map(ch => `
+        <div class="item-card" onclick="openChannelModal('${ch.id}')">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <div class="item-name">${ch.name}</div>
+                    <small style="color: var(--wood-light);">Commission: ${ch.commission}%</small>
+                </div>
+                <span class="badge badge-success">Actif</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+// FONCTIONS TAXES
+function openTaxModal(taxId = null) {
+    const modal = document.getElementById('tax-modal');
+    const form = document.getElementById('tax-form');
+    
+    if (taxId) {
+        const tax = taxes.find(t => t.id === taxId);
+        document.getElementById('tax-modal-title').textContent = 'Modifier la taxe';
+        document.getElementById('tax-id').value = tax.id;
+        document.getElementById('tax-name').value = tax.name;
+        document.getElementById('tax-rate').value = tax.rate;
+        document.getElementById('tax-applied-on').value = tax.appliedOn;
+        document.getElementById('tax-active').checked = tax.active;
+    } else {
+        document.getElementById('tax-modal-title').textContent = 'Ajouter une taxe';
+        form.reset();
+    }
+    
+    modal.classList.add('active');
+}
+
+function closeTaxModal() {
+    document.getElementById('tax-modal').classList.remove('active');
+}
+
+document.getElementById('tax-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const id = document.getElementById('tax-id').value || `tax_${Date.now()}`;
+    const name = document.getElementById('tax-name').value;
+    const rate = parseFloat(document.getElementById('tax-rate').value);
+    const appliedOn = document.getElementById('tax-applied-on').value;
+    const active = document.getElementById('tax-active').checked;
+    
+    const tax = { id, name, rate, appliedOn, active };
+    
+    StorageManager.set(`tax:${id}`, tax);
+    const index = taxes.findIndex(t => t.id === id);
+    if (index >= 0) {
+        taxes[index] = tax;
+    } else {
+        taxes.push(tax);
+    }
+    
+    closeTaxModal();
+    renderAll();
+    showNotification('✅ Taxe enregistrée !', 'success');
+});
+
+function renderTaxes() {
+    const container = document.getElementById('taxes-list');
+    if (taxes.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune taxe</div>';
+        return;
+    }
+    
+    container.innerHTML = taxes.map(tx => `
+        <div class="item-card" onclick="openTaxModal('${tx.id}')">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <div class="item-name">${tx.name}</div>
+                    <small style="color: var(--wood-light);">Taux: ${tx.rate}%</small>
+                </div>
+                <span class="badge ${tx.active ? 'badge-success' : 'badge-warning'}">${tx.active ? 'Activée' : 'Désactivée'}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+// FONCTION NOTIFICATION
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type}`;
+    notification.style.cssText = 'position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 1000; min-width: 300px;';
+    notification.innerHTML = `<span>${type === 'success' ? '✅' : 'ℹ️'}</span><span>${message}</span>`;
+    document.body.appendChild(notification);
+    setTimeout(() => notification.remove(), 3000);
+}
+
+
+// FONCTIONS CHARGES FIXES
+function openFixedCostModal(costId = null) {
+    const modal = document.getElementById('fixed-cost-modal');
+    const form = document.getElementById('fixed-cost-form');
+    
+    if (costId) {
+        const cost = fixedCosts.find(c => c.id === costId);
+        document.getElementById('fixed-cost-modal-title').textContent = 'Modifier la charge';
+        document.getElementById('fixed-cost-id').value = cost.id;
+        document.getElementById('fixed-cost-name').value = cost.name;
+        document.getElementById('fixed-cost-amount').value = cost.amount;
+        document.getElementById('fixed-cost-frequency').value = cost.frequency;
+        document.getElementById('fixed-cost-category').value = cost.category || '';
+    } else {
+        document.getElementById('fixed-cost-modal-title').textContent = 'Ajouter une charge fixe';
+        form.reset();
+    }
+    
+    modal.classList.add('active');
+}
+
+function closeFixedCostModal() {
+    document.getElementById('fixed-cost-modal').classList.remove('active');
+}
+
+document.getElementById('fixed-cost-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const id = document.getElementById('fixed-cost-id').value || `fc_${Date.now()}`;
+    const name = document.getElementById('fixed-cost-name').value;
+    const amount = parseFloat(document.getElementById('fixed-cost-amount').value);
+    const frequency = document.getElementById('fixed-cost-frequency').value;
+    const category = document.getElementById('fixed-cost-category').value;
+    
+    const cost = { id, name, amount, frequency, category };
+    
+    StorageManager.set(`fixed-cost:${id}`, cost);
+    const index = fixedCosts.findIndex(c => c.id === id);
+    if (index >= 0) {
+        fixedCosts[index] = cost;
+    } else {
+        fixedCosts.push(cost);
+    }
+    
+    closeFixedCostModal();
+    renderAll();
+    showNotification('✅ Charge enregistrée !', 'success');
+});
+
+function renderFixedCosts() {
+    const container = document.getElementById('fixed-costs-list');
+    if (fixedCosts.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune charge fixe</div>';
+        return;
+    }
+    
+    container.innerHTML = fixedCosts.map(fc => `
+        <div class="item-card" onclick="openFixedCostModal('${fc.id}')">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <div class="item-name">${fc.name}</div>
+                    <small style="color: var(--wood-light);">${fc.frequency === 'monthly' ? 'Mensuelle' : 'Annuelle'}</small>
+                </div>
+                <div class="item-price">${fc.amount.toFixed(2)} €</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// FONCTIONS DÉPENSES
+function openExpenseModal() {
+    const modal = document.getElementById('expense-modal');
+    document.getElementById('expense-date').valueAsDate = new Date();
+    modal.classList.add('active');
+}
+
+function closeExpenseModal() {
+    document.getElementById('expense-modal').classList.remove('active');
+    document.getElementById('expense-form').reset();
+}
+
+document.getElementById('expense-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const date = document.getElementById('expense-date').value;
+    const amount = parseFloat(document.getElementById('expense-amount').value);
+    const description = document.getElementById('expense-description').value;
+    const category = document.getElementById('expense-category').value;
+    
+    const expense = {
+        id: `exp_${Date.now()}`,
+        date,
+        amount,
+        description,
+        category
+    };
+    
+    StorageManager.set(`expense:${expense.id}`, expense);
+    expenses.push(expense);
+    
+    closeExpenseModal();
+    renderAll();
+    showNotification('✅ Dépense enregistrée !', 'success');
+});
+
+function renderExpenses() {
+    const container = document.getElementById('expenses-list');
+    if (expenses.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune dépense ponctuelle</div>';
+        return;
+    }
+    
+    const sortedExpenses = [...expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
+    
+    container.innerHTML = sortedExpenses.map(exp => `
+        <div class="item-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <div class="item-name">${exp.description}</div>
+                    <small style="color: var(--wood-light);">${new Date(exp.date).toLocaleDateString('fr-FR')}${exp.category ? ' • ' + exp.category : ''}</small>
+                </div>
+                <div class="item-price">${exp.amount.toFixed(2)} €</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// DASHBOARD & FINANCES
+function renderDashboard() {
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    
+    const monthlySales = sales.filter(sale => {
+        const saleDate = new Date(sale.date);
+        return saleDate.getMonth() === currentMonth && saleDate.getFullYear() === currentYear;
+    });
+
+    let totalCA = 0;
+    let totalProfit = 0;
+    
+    monthlySales.forEach(sale => {
+        totalCA += sale.salePrice;
+        totalProfit += sale.profit || 0;
+    });
+
+    const avgMargin = totalCA > 0 ? (totalProfit / totalCA) * 100 : 0;
+
+    document.getElementById('dashboard-ca').textContent = `${totalCA.toFixed(2)} €`;
+    document.getElementById('dashboard-profit').textContent = `${totalProfit.toFixed(2)} €`;
+    document.getElementById('dashboard-sales').textContent = monthlySales.length;
+    document.getElementById('dashboard-margin').textContent = `${avgMargin.toFixed(1)}%`;
+
+    renderDashboardTopProducts();
+    renderDashboardRecentSales();
+}
+
+function renderDashboardTopProducts() {
+    const container = document.getElementById('dashboard-top-products');
+    
+    const productSales = {};
+    sales.forEach(sale => {
+        if (!productSales[sale.productId]) {
+            productSales[sale.productId] = {
+                count: 0,
+                revenue: 0,
+                productName: sale.productName
+            };
+        }
+        productSales[sale.productId].count++;
+        productSales[sale.productId].revenue += sale.salePrice;
+    });
+
+    const topProducts = Object.entries(productSales)
+        .sort((a, b) => b[1].revenue - a[1].revenue)
+        .slice(0, 5);
+
+    if (topProducts.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune vente enregistrée</div>';
+        return;
+    }
+
+    container.innerHTML = topProducts.map(([productId, data], index) => `
+        <div style="padding: 12px; border-bottom: 1px solid var(--sand);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong>${index + 1}. ${data.productName}</strong>
+                    <div style="font-size: 0.9rem; color: var(--wood-light);">
+                        ${data.count} vente${data.count > 1 ? 's' : ''}
+                    </div>
+                </div>
+                <div class="item-price">${data.revenue.toFixed(2)} €</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderDashboardRecentSales() {
+    const container = document.getElementById('dashboard-recent-sales');
+    const recentSales = [...sales].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+
+    if (recentSales.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune vente récente</div>';
+        return;
+    }
+
+    container.innerHTML = recentSales.map(sale => `
+        <div style="padding: 12px; border-bottom: 1px solid var(--sand);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong>${sale.productName}</strong>
+                    <div style="font-size: 0.9rem; color: var(--wood-light);">
+                        ${new Date(sale.date).toLocaleDateString('fr-FR')} • ${sale.channelName}
+                    </div>
+                </div>
+                <div class="item-price">${sale.salePrice.toFixed(2)} €</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderFinancialSummary() {
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    
+    const monthlySales = sales.filter(sale => {
+        const saleDate = new Date(sale.date);
+        return saleDate.getMonth() === currentMonth && saleDate.getFullYear() === currentYear;
+    });
+
+    let grossRevenue = 0;
+    let totalCommissions = 0;
+    let totalManufacturingCosts = 0;
+
+    monthlySales.forEach(sale => {
+        grossRevenue += sale.salePrice;
+        totalCommissions += sale.commission.amount;
+        totalManufacturingCosts += sale.manufacturingCost;
+    });
+
+    const netRevenue = grossRevenue - totalCommissions;
+    
+    // Charges fixes mensuelles
+    let monthlyFixedCosts = 0;
+    fixedCosts.forEach(fc => {
+        if (fc.frequency === 'monthly') {
+            monthlyFixedCosts += fc.amount;
+        } else if (fc.frequency === 'yearly') {
+            monthlyFixedCosts += fc.amount / 12;
+        }
+    });
+
+    // Dépenses du mois
+    const monthlyExpenses = expenses.filter(exp => {
+        const expDate = new Date(exp.date);
+        return expDate.getMonth() === currentMonth && expDate.getFullYear() === currentYear;
+    });
+    
+    const totalExpenses = monthlyExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+    
+    const totalCosts = totalManufacturingCosts + monthlyFixedCosts + totalExpenses;
+    const grossProfit = netRevenue - totalCosts;
+    
+    // Calcul des taxes
+    let totalTaxes = 0;
+    taxes.filter(t => t.active).forEach(tax => {
+        const base = tax.appliedOn === 'grossRevenue' ? grossRevenue : netRevenue;
+        totalTaxes += (base * tax.rate) / 100;
+    });
+    
+    const netProfit = grossProfit - totalTaxes;
+
+    const container = document.getElementById('financial-summary-content');
+    container.innerHTML = `
+        <div class="financial-summary">
+            <h3 style="margin-bottom: 20px; font-size: 1.5rem;">📊 Bilan - ${now.toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'})}</h3>
+            
+            <div class="financial-row">
+                <span>💰 CA brut</span>
+                <span>${grossRevenue.toFixed(2)} €</span>
+            </div>
+            <div class="financial-row">
+                <span>Commissions</span>
+                <span>-${totalCommissions.toFixed(2)} €</span>
+            </div>
+            <div class="financial-row">
+                <strong>CA net</strong>
+                <strong>${netRevenue.toFixed(2)} €</strong>
+            </div>
+            
+            <div class="financial-row" style="margin-top: 16px;">
+                <span>📦 Coûts de fabrication</span>
+                <span>-${totalManufacturingCosts.toFixed(2)} €</span>
+            </div>
+            <div class="financial-row">
+                <span>🔄 Charges fixes</span>
+                <span>-${monthlyFixedCosts.toFixed(2)} €</span>
+            </div>
+            <div class="financial-row">
+                <span>💸 Dépenses ponctuelles</span>
+                <span>-${totalExpenses.toFixed(2)} €</span>
+            </div>
+            <div class="financial-row">
+                <strong>Total dépenses</strong>
+                <strong>-${totalCosts.toFixed(2)} €</strong>
+            </div>
+            
+            <div class="financial-row" style="margin-top: 16px;">
+                <strong>💵 Bénéfice brut</strong>
+                <strong>${grossProfit.toFixed(2)} €</strong>
+            </div>
+            
+            <div class="financial-row">
+                <span>🏛️ Taxes & charges</span>
+                <span>-${totalTaxes.toFixed(2)} €</span>
+            </div>
+            
+            <div class="financial-row">
+                <strong>✅ BÉNÉFICE NET</strong>
+                <strong style="color: ${netProfit >= 0 ? '#6B8E23' : '#B22222'};">${netProfit.toFixed(2)} €</strong>
+            </div>
+        </div>
+    `;
+}
+
+
+// DONNÉES COMMANDES & PLANNING
+const orderKeys = StorageManager.list('order:');
+orders = [];
+for (const key of orderKeys) {
+    const order = StorageManager.get(key);
+    if (order) orders.push(order);
+}
+
+const planningKeys = StorageManager.list('planning:');
+planning = [];
+for (const key of planningKeys) {
+    const task = StorageManager.get(key);
+    if (task) planning.push(task);
+}
+
+// FONCTIONS COMMANDES
+function openOrderModal(orderId = null) {
+    const modal = document.getElementById('order-modal');
+    const form = document.getElementById('order-form');
+    
+    if (orderId) {
+        const order = orders.find(o => o.id === orderId);
+        document.getElementById('order-modal-title').textContent = 'Modifier la commande';
+        document.getElementById('order-id').value = order.id;
+        document.getElementById('order-client').value = order.client;
+        document.getElementById('order-description').value = order.description;
+        document.getElementById('order-notes').value = order.notes || '';
+        document.getElementById('order-price').value = order.price || '';
+        document.getElementById('order-deadline').value = order.deadline;
+        document.getElementById('order-paid').checked = order.paid;
+    } else {
+        document.getElementById('order-modal-title').textContent = 'Nouvelle commande';
+        form.reset();
+    }
+    
+    modal.classList.add('active');
+}
+
+function closeOrderModal() {
+    document.getElementById('order-modal').classList.remove('active');
+    document.getElementById('order-form').reset();
+    document.getElementById('order-id').value = '';
+}
+
+document.getElementById('order-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const id = document.getElementById('order-id').value || `order_${Date.now()}`;
+    const client = document.getElementById('order-client').value;
+    const description = document.getElementById('order-description').value;
+    const notes = document.getElementById('order-notes').value;
+    const price = parseFloat(document.getElementById('order-price').value) || 0;
+    const deadline = document.getElementById('order-deadline').value;
+    const paid = document.getElementById('order-paid').checked;
+    
+    const order = { id, client, description, notes, price, deadline, paid, createdAt: new Date().toISOString() };
+    
+    StorageManager.set(`order:${id}`, order);
+    const index = orders.findIndex(o => o.id === id);
+    if (index >= 0) {
+        orders[index] = order;
+    } else {
+        orders.push(order);
+    }
+    
+    closeOrderModal();
+    renderAll();
+    showNotification('✅ Commande enregistrée !', 'success');
+});
+
+function renderOrders() {
+    const container = document.getElementById('orders-list');
+    if (orders.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune commande</div>';
+        return;
+    }
+    
+    const sortedOrders = [...orders].sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+    
+    container.innerHTML = sortedOrders.map(order => {
+        const deadline = new Date(order.deadline);
+        const today = new Date();
+        const isUrgent = (deadline - today) / (1000 * 60 * 60 * 24) < 3;
+        
+        return `
+            <div class="item-card" onclick="openOrderModal('${order.id}')">
+                <div style="display: flex; justify-content: space-between; align-items: start; gap: 12px;">
+                    <div style="flex: 1;">
+                        <div class="item-name">${order.client}</div>
+                        <p style="color: var(--wood-light); margin: 8px 0; font-size: 0.9rem;">${order.description}</p>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                            <span class="badge ${order.paid ? 'badge-success' : 'badge-warning'}">
+                                ${order.paid ? '✓ Payé' : '⏳ Pas payé'}
+                            </span>
+                            <span class="badge ${isUrgent ? 'badge-danger' : 'badge-info'}">
+                                📅 ${deadline.toLocaleDateString('fr-FR')}
+                            </span>
+                            ${order.price > 0 ? `<span class="badge badge-info">${order.price.toFixed(2)} €</span>` : ''}
+                        </div>
+                    </div>
+                    <button onclick="deleteOrder('${order.id}'); event.stopPropagation();" class="btn btn-danger btn-small">🗑️</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function deleteOrder(orderId) {
+    if (!confirm('Supprimer cette commande ?')) return;
+    StorageManager.delete(`order:${orderId}`);
+    orders = orders.filter(o => o.id !== orderId);
+    renderAll();
+    showNotification('✅ Commande supprimée', 'success');
+}
+
+// FONCTIONS PLANNING
+function openPlanningModal(taskId = null) {
+    const modal = document.getElementById('planning-modal');
+    const form = document.getElementById('planning-form');
+    
+    if (taskId) {
+        const task = planning.find(t => t.id === taskId);
+        document.getElementById('planning-modal-title').textContent = 'Modifier la tâche';
+        document.getElementById('planning-id').value = task.id;
+        document.getElementById('planning-title').value = task.title;
+        document.getElementById('planning-description').value = task.description || '';
+        document.getElementById('planning-date').value = task.date;
+        document.getElementById('planning-time').value = task.time || '';
+        document.getElementById('planning-completed').checked = task.completed;
+    } else {
+        document.getElementById('planning-modal-title').textContent = 'Nouvelle tâche';
+        form.reset();
+        document.getElementById('planning-date').valueAsDate = new Date();
+    }
+    
+    modal.classList.add('active');
+}
+
+function closePlanningModal() {
+    document.getElementById('planning-modal').classList.remove('active');
+    document.getElementById('planning-form').reset();
+    document.getElementById('planning-id').value = '';
+}
+
+document.getElementById('planning-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const id = document.getElementById('planning-id').value || `task_${Date.now()}`;
+    const title = document.getElementById('planning-title').value;
+    const description = document.getElementById('planning-description').value;
+    const date = document.getElementById('planning-date').value;
+    const time = document.getElementById('planning-time').value;
+    const completed = document.getElementById('planning-completed').checked;
+    
+    const task = { id, title, description, date, time, completed };
+    
+    StorageManager.set(`planning:${id}`, task);
+    const index = planning.findIndex(t => t.id === id);
+    if (index >= 0) {
+        planning[index] = task;
+    } else {
+        planning.push(task);
+    }
+    
+    closePlanningModal();
+    renderAll();
+    showNotification('✅ Tâche enregistrée !', 'success');
+});
+
+function renderPlanning() {
+    const container = document.getElementById('planning-list-content');
+    if (!container) return;
+    
+    if (planning.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune tâche planifiée</div>';
+        return;
+    }
+    
+    const sortedTasks = [...planning].sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return new Date(a.date + ' ' + (a.time || '00:00')) - new Date(b.date + ' ' + (b.time || '00:00'));
+    });
+    
+    container.innerHTML = sortedTasks.map(task => `
+        <div class="item-card ${task.completed ? 'style="opacity: 0.6;"' : ''}" onclick="openPlanningModal('${task.id}')">
+            <div style="display: flex; justify-content: space-between; align-items: start; gap: 12px;">
+                <div style="flex: 1;">
+                    <div class="item-name" style="${task.completed ? 'text-decoration: line-through;' : ''}">${task.title}</div>
+                    ${task.description ? `<p style="color: var(--wood-light); margin: 8px 0; font-size: 0.9rem;">${task.description}</p>` : ''}
+                    <div style="display: flex; gap: 8px; margin-top: 8px;">
+                        <span class="badge badge-info">📅 ${new Date(task.date).toLocaleDateString('fr-FR')}</span>
+                        ${task.time ? `<span class="badge badge-info">🕐 ${task.time}</span>` : ''}
+                        ${task.duration ? `<span class="badge badge-info">⏱️ ${task.duration} min</span>` : ''}
+                        ${task.completed ? '<span class="badge badge-success">✓ Terminé</span>' : ''}
+                    </div>
+                </div>
+                <button onclick="deleteTask('${task.id}'); event.stopPropagation();" class="btn btn-danger btn-small">🗑️</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function deleteTask(taskId) {
+    if (!confirm('Supprimer cette tâche ?')) return;
+    StorageManager.delete(`planning:${taskId}`);
+    planning = planning.filter(t => t.id !== taskId);
+    renderAll();
+    showNotification('✅ Tâche supprimée', 'success');
+}
+
+
+// ============================================
+// PHASE 2 : SYSTÈME CATÉGORIES/SOUS-CATÉGORIES
+// ============================================
+
+// CHARGEMENT (à ajouter dans loadData après expenses)
+const categoryKeys = StorageManager.list('category:');
+categories = [];
+for (const key of categoryKeys) {
+    const cat = StorageManager.get(key);
+    if (cat) categories.push(cat);
+}
+
+const subcategoryKeys = StorageManager.list('subcategory:');
+subcategories = [];
+for (const key of subcategoryKeys) {
+    const subcat = StorageManager.get(key);
+    if (subcat) subcategories.push(subcat);
+}
+
+if (categories.length === 0) initDefaultCategories();
+
+function initDefaultCategories() {
+    const defaultCats = [
+        {id: 'bois', name: 'Bois'},
+        {id: 'teinture', name: 'Teinture'},
+        {id: 'consommable', name: 'Consommables'},
+        {id: 'autre', name: 'Autre'}
+    ];
+    
+    defaultCats.forEach(cat => {
+        StorageManager.set(`category:${cat.id}`, cat);
+        categories.push(cat);
+    });
+    
+    // Pas de sous-catégories par défaut - l'utilisateur les crée lui-même
+}
+
+function addCategory() {
+    const name = prompt('Nom de la nouvelle catégorie :');
+    if (!name || !name.trim()) return;
+    
+    const id = `cat_${Date.now()}`;
+    const category = {id, name: name.trim()};
+    
+    StorageManager.set(`category:${id}`, category);
+    categories.push(category);
+    
+    renderCategories();
+    showNotification('✅ Catégorie ajoutée', 'success');
+}
+
+function deleteCategory(categoryId) {
+    const hasSubcats = subcategories.some(s => s.categoryId === categoryId);
+    const hasMaterials = materials.some(m => m.categoryId === categoryId);
+    
+    if (hasSubcats || hasMaterials) {
+        alert('❌ Impossible : cette catégorie contient des sous-catégories ou des matières.');
+        return;
+    }
+    
+    if (!confirm('Supprimer cette catégorie ?')) return;
+    
+    StorageManager.delete(`category:${categoryId}`);
+    categories = categories.filter(c => c.id !== categoryId);
+    renderCategories();
+    showNotification('✅ Catégorie supprimée', 'success');
+}
+
+function renderCategories() {
+    const container = document.getElementById('categories-list');
+    if (!container) return;
+    
+    if (categories.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune catégorie</div>';
+        return;
+    }
+    
+    container.innerHTML = categories.map(cat => {
+        const subcats = subcategories.filter(s => s.categoryId === cat.id);
+        return `
+            <div class="item-card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div class="item-name">${cat.name}</div>
+                        <small style="color: var(--wood-light);">${subcats.length} sous-catégorie${subcats.length > 1 ? 's' : ''}</small>
+                    </div>
+                    <button onclick="deleteCategory('${cat.id}'); event.stopPropagation();" class="btn btn-danger btn-small">🗑️</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function addSubcategory() {
+    if (categories.length === 0) {
+        alert('Ajoutez d\'abord une catégorie principale.');
+        return;
+    }
+    
+    const catOptions = categories.map((c, i) => `${i+1}. ${c.name}`).join('\n');
+    const catNum = prompt(`Choisissez la catégorie (numéro) :\n\n${catOptions}`);
+    const catIndex = parseInt(catNum) - 1;
+    
+    if (isNaN(catIndex) || catIndex < 0 || catIndex >= categories.length) {
+        alert('Numéro invalide');
+        return;
+    }
+    
+    const categoryId = categories[catIndex].id;
+    const name = prompt('Nom de la sous-catégorie :');
+    if (!name || !name.trim()) return;
+    
+    const id = `subcat_${Date.now()}`;
+    const subcategory = {id, name: name.trim(), categoryId};
+    
+    StorageManager.set(`subcategory:${id}`, subcategory);
+    subcategories.push(subcategory);
+    
+    renderSubcategories();
+    showNotification('✅ Sous-catégorie ajoutée', 'success');
+}
+
+function deleteSubcategory(subcategoryId) {
+    const hasMaterials = materials.some(m => m.subcategoryId === subcategoryId);
+    
+    if (hasMaterials) {
+        if (!confirm('⚠️ Cette sous-catégorie contient des matières. Supprimer quand même ?')) return;
+    } else {
+        if (!confirm('Supprimer cette sous-catégorie ?')) return;
+    }
+    
+    StorageManager.delete(`subcategory:${subcategoryId}`);
+    subcategories = subcategories.filter(s => s.id !== subcategoryId);
+    renderSubcategories();
+    showNotification('✅ Sous-catégorie supprimée', 'success');
+}
+
+function renderSubcategories() {
+    const container = document.getElementById('subcategories-list');
+    if (!container) return;
+    
+    if (subcategories.length === 0) {
+        container.innerHTML = '<div class="empty-text">Aucune sous-catégorie</div>';
+        return;
+    }
+    
+    container.innerHTML = subcategories.map(sub => {
+        const cat = categories.find(c => c.id === sub.categoryId);
+        const mats = materials.filter(m => m.subcategoryId === sub.id);
+        return `
+            <div class="item-card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div class="item-name">${sub.name}</div>
+                        <small style="color: var(--wood-light);">
+                            ${cat ? cat.name : 'Sans catégorie'} • ${mats.length} matière${mats.length > 1 ? 's' : ''}
+                        </small>
+                    </div>
+                    <button onclick="deleteSubcategory('${sub.id}'); event.stopPropagation();" class="btn btn-danger btn-small">🗑️</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function updateSubcategoryOptions() {
+    const categoryId = document.getElementById('material-category').value;
+    const subcatSelect = document.getElementById('material-subcategory');
+    
+    if (!categoryId) {
+        subcatSelect.innerHTML = '<option value="">Sélectionnez d\'abord une catégorie...</option>';
+        subcatSelect.disabled = true;
+        return;
+    }
+    
+    const filteredSubcats = subcategories.filter(s => s.categoryId === categoryId);
+    
+    if (filteredSubcats.length === 0) {
+        subcatSelect.innerHTML = '<option value="">Aucune sous-catégorie disponible</option>';
+        subcatSelect.disabled = true;
+        return;
+    }
+    
+    subcatSelect.disabled = false;
+    subcatSelect.innerHTML = '<option value="">Sélectionner...</option>' +
+        filteredSubcats.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+
+// Mettre à jour openMaterialModal
+const originalOpenMaterialModal = openMaterialModal;
+openMaterialModal = function(materialId = null) {
+    currentMaterialId = materialId;
+    const modal = document.getElementById('material-modal');
+    const form = document.getElementById('material-form');
+    const title = document.getElementById('material-modal-title');
+    
+    // Remplir les catégories
+    const catSelect = document.getElementById('material-category');
+    catSelect.innerHTML = '<option value="">Sélectionner...</option>' +
+        categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+    if (materialId) {
+        const material = materials.find(m => m.id === materialId);
+        title.textContent = 'Modifier la matière première';
+        document.getElementById('material-id').value = material.id;
+        document.getElementById('material-name').value = material.name;
+        document.getElementById('material-price').value = material.price;
+        
+        if (material.categoryId) {
+            document.getElementById('material-category').value = material.categoryId;
+            updateSubcategoryOptions();
+            setTimeout(() => {
+                if (material.subcategoryId) {
+                    document.getElementById('material-subcategory').value = material.subcategoryId;
+                }
+            }, 50);
+        }
+    } else {
+        title.textContent = 'Ajouter une matière première';
+        form.reset();
+        document.getElementById('material-subcategory').innerHTML = '<option value="">Sélectionnez d\'abord une catégorie...</option>';
+    }
+
+    modal.classList.add('active');
+};
+
+// ============================================
+// PHASE 3 : DUPLICATION DE CRÉATION
+// ============================================
+
+function duplicateProduct(productId) {
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+    
+    const newName = prompt('Nom de la nouvelle création (variante) :', product.name + ' - Copie');
+    if (!newName || !newName.trim()) return;
+    
+    const newId = `prod_${Date.now()}`;
+    const duplicatedProduct = {
+        ...product,
+        id: newId,
+        name: newName.trim(),
+        materials: [...product.materials],
+        updatedAt: new Date().toISOString()
+    };
+    
+    products.push(duplicatedProduct);
+    saveProduct(duplicatedProduct);
+    
+    renderAll();
+    showNotification('✅ Création dupliquée !', 'success');
+}
+
+// ============================================
+// PHASE 4 : PLANNING HEBDOMADAIRE
+// ============================================
+
+let currentWeekStart = new Date();
+currentWeekStart.setHours(0, 0, 0, 0);
+currentWeekStart.setDate(currentWeekStart.getDate() - currentWeekStart.getDay() + 1); // Lundi
+
+function renderWeeklyPlanning() {
+    const container = document.getElementById('weekly-planning-grid');
+    if (!container) return;
+    
+    const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    const weekDates = [];
+    
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(currentWeekStart);
+        date.setDate(date.getDate() + i);
+        weekDates.push(date);
+    }
+    
+    document.getElementById('current-week-display').textContent = 
+        `Semaine du ${weekDates[0].toLocaleDateString('fr-FR')} au ${weekDates[6].toLocaleDateString('fr-FR')}`;
+    
+    container.innerHTML = weekDates.map((date, index) => {
+        const dateStr = date.toISOString().split('T')[0];
+        const dayTasks = planning.filter(t => t.date === dateStr && t.type === 'weekly');
+        const totalMinutes = dayTasks.reduce((sum, t) => sum + (t.duration || 0), 0);
+        const isToday = date.toDateString() === new Date().toDateString();
+        
+        return `
+            <div class="weekly-day-card ${isToday ? 'today' : ''}">
+                <div class="weekly-day-header">
+                    <strong>${days[index]}</strong>
+                    <span>${date.getDate()}/${date.getMonth()+1}</span>
+                </div>
+                <div class="weekly-day-time">⏱️ ${totalMinutes} min</div>
+                <div class="weekly-tasks-list">
+                    ${dayTasks.length === 0 ? '<div class="empty-day">Aucune tâche</div>' : ''}
+                    ${dayTasks.map(task => `
+                        <div class="weekly-task ${task.completed ? 'completed' : ''}" onclick="editWeeklyTask('${task.id}')">
+                            <div style="display: flex; align-items: start; gap: 8px;">
+                                <input type="checkbox" ${task.completed ? 'checked' : ''} 
+                                    onclick="event.stopPropagation(); toggleTaskComplete('${task.id}');"
+                                    style="margin-top: 2px;">
+                                <div style="flex: 1;">
+                                    <div class="weekly-task-title">${task.title}</div>
+                                    ${task.duration ? `<small>🕐 ${task.duration} min</small>` : ''}
+                                </div>
+                                <button onclick="event.stopPropagation(); deleteWeeklyTask('${task.id}');" 
+                                    class="btn-icon-small">🗑️</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                <button onclick="addWeeklyTask('${dateStr}')" class="btn btn-secondary btn-small" style="width: 100%; margin-top: 8px;">
+                    + Tâche
+                </button>
+            </div>
+        `;
+    }).join('');
+}
+
+function previousWeek() {
+    currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+    renderWeeklyPlanning();
+}
+
+function nextWeek() {
+    currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+    renderWeeklyPlanning();
+}
+
+function currentWeek() {
+    currentWeekStart = new Date();
+    currentWeekStart.setHours(0, 0, 0, 0);
+    currentWeekStart.setDate(currentWeekStart.getDate() - currentWeekStart.getDay() + 1);
+    renderWeeklyPlanning();
+}
+
+function addWeeklyTask(dateStr) {
+    const title = prompt('Titre de la tâche :');
+    if (!title || !title.trim()) return;
+    
+    const duration = prompt('Durée estimée (minutes) :');
+    const durationNum = duration ? parseInt(duration) : 0;
+    
+    const task = {
+        id: `task_${Date.now()}`,
+        title: title.trim(),
+        description: '',
+        date: dateStr,
+        duration: durationNum,
+        completed: false,
+        type: 'weekly'
+    };
+    
+    StorageManager.set(`planning:${task.id}`, task);
+    planning.push(task);
+    
+    renderWeeklyPlanning();
+    showNotification('✅ Tâche ajoutée', 'success');
+}
+
+function editWeeklyTask(taskId) {
+    const task = planning.find(t => t.id === taskId);
+    if (!task) return;
+    
+    const newTitle = prompt('Modifier le titre :', task.title);
+    if (newTitle === null) return;
+    
+    const newDuration = prompt('Durée (minutes) :', task.duration || '');
+    
+    task.title = newTitle.trim() || task.title;
+    task.duration = newDuration ? parseInt(newDuration) : task.duration;
+    
+    StorageManager.set(`planning:${task.id}`, task);
+    renderWeeklyPlanning();
+    showNotification('✅ Tâche modifiée', 'success');
+}
+
+function deleteWeeklyTask(taskId) {
+    if (!confirm('Supprimer cette tâche ?')) return;
+    
+    StorageManager.delete(`planning:${taskId}`);
+    planning = planning.filter(t => t.id !== taskId);
+    
+    renderWeeklyPlanning();
+    showNotification('✅ Tâche supprimée', 'success');
+}
+
+function toggleTaskComplete(taskId) {
+    const task = planning.find(t => t.id === taskId);
+    if (!task) return;
+    
+    task.completed = !task.completed;
+    StorageManager.set(`planning:${task.id}`, task);
+    renderWeeklyPlanning();
+}
+
+
+function switchPlanningTab(tab) {
+    document.querySelectorAll('#planning-screen .tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#planning-screen .tab-content').forEach(c => c.classList.remove('active'));
+    
+    event.target.classList.add('active');
+    document.getElementById(`planning-${tab}`).classList.add('active');
+    
+    if (tab === 'weekly') renderWeeklyPlanning();
+    if (tab === 'list') renderPlanning();
+}
+        console.log('✅ Initialisation...');
+        loadData();
+
+        // ============================================
+        // ENREGISTREMENT SERVICE WORKER (PWA)
+        // ============================================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(registration => {
+                        console.log('✅ PWA: Service Worker enregistré', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('❌ PWA: Erreur enregistrement Service Worker', error);
+                    });
+            });
+        }
+
+        // Gestion de l'événement d'installation PWA
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            console.log('💡 PWA: Installation disponible');
+        });
+    </script>
+</body>
+</html>

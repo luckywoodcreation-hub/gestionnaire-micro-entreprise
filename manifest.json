@@ -1,0 +1,20 @@
+{
+  "name": "Atelier Pro - Gestion Artisan",
+  "short_name": "Atelier Pro",
+  "description": "Application complète de gestion pour artisan graveur laser",
+  "start_url": "./ATELIER-PRO-COMPLET.html",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#D4691E",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23D4691E' rx='100'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='280' fill='white' font-family='Arial, sans-serif'%3E🎨%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "productivity", "finance"],
+  "screenshots": []
+}
